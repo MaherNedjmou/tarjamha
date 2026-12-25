@@ -1,0 +1,2 @@
+- Use the TanStack Start file-based router, TypeScript, Tailwind v4 semantic tokens, and the centralized AppContext; keep Translora frontend-only with localStorage because the prototype has no backend.
+- Keep reusable role experiences and workflows in src/components, typed business rules in src/lib, and realistic separate fixtures in src/data so dashboard numbers derive from shared orders and transactions.

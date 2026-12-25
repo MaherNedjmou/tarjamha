@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Linkedin, Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Menu, ShieldCheck, X } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/AppContext";
@@ -34,10 +34,10 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       <main>{children}</main>
       <footer className="border-t bg-secondary/35">
         <div className="page-container grid gap-10 py-12 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
-          <div><Logo /><p className="mt-4 max-w-xs text-sm leading-6 text-muted-foreground">Professional translation, built on trust. Connect with verified language experts across Algeria and beyond.</p><div className="mt-5 inline-flex items-center gap-2 rounded-lg border bg-background px-3 py-2 text-xs font-medium text-muted-foreground"><ShieldCheck className="size-4 text-primary" />Confidential by design</div></div>
+          <div><Logo /><p className="mt-4 max-w-xs text-sm leading-6 text-muted-foreground">Professional translation, built on trust. Connect with verified language experts across Algeria and beyond.</p></div>
           <FooterColumn title="Marketplace" items={[{ label: "How it works", to: "/how-it-works" }, { label: "Become a translator", to: "/become-translator" }]} />
           <FooterColumn title="Company" items={[{ label: "About us", to: "/about" }, { label: "Contact", to: "/about" }, { label: "Help centre", to: "/how-it-works" }]} />
-          <div><h3 className="text-sm font-bold">Get started</h3><p className="mt-4 text-sm leading-6 text-muted-foreground">Ready for a translation you can rely on?</p><Button asChild variant="outline" className="mt-4 rounded-lg"><Link to="/register">Create free account<ArrowRight /></Link></Button><a href="https://www.linkedin.com" target="_blank" rel="noreferrer" aria-label="Tarjamha on LinkedIn" className="mt-5 flex size-8 items-center justify-center rounded-lg border bg-background text-muted-foreground hover:text-primary"><Linkedin className="size-4" /></a></div>
+          <div><h3 className="text-sm font-bold">Get started</h3><p className="mt-4 text-sm leading-6 text-muted-foreground">Ready for a translation you can rely on?</p><Button asChild variant="outline" className="mt-4 rounded-lg"><Link to="/register">Create free account<ArrowRight /></Link></Button></div>
         </div>
         <div className="border-t"><div className="page-container flex flex-col gap-2 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"><p>© 2026 Tarjamha. All rights reserved.</p><p>Frontend prototype · Simulated services and payments</p></div></div>
       </footer>

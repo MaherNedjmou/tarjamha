@@ -7,7 +7,7 @@ import { Marketplace } from "@/components/marketplace";
 import { MessagesPage } from "@/components/messages";
 import { OrdersPage } from "@/components/orders-page";
 import { RequestOrderPage } from "@/components/request-order";
-import { ClientProfilePanel, SettingsPanel, TranslatorProfilePanel, TranslatorVerificationPanel } from "@/components/account-panels";
+import { ClientProfilePanel, TranslatorProfilePanel, TranslatorVerificationPanel } from "@/components/account-panels";
 import { ReportsPage } from "@/components/reports";
 import { EmptyState } from "@/components/shared";
 import { Button } from "@/components/ui/button";
@@ -55,7 +55,6 @@ function DashboardSectionRoute() {
   if (section === "earnings" && role === "translator") return <TranslatorEarningsPage />;
   if (section === "profile") return role === "translator" ? <TranslatorProfilePanel /> : <ClientProfilePanel />;
   if (section === "verification" && role === "translator") return <TranslatorVerificationPanel />;
-  if (section === "settings") return <SettingsPanel />;
   if (role === "admin") {
     if (section === "users" || section === "translators" || section === "clients") return <AdminUsersPage view={section} />;
     if (section === "verifications") return <VerificationManagementPage />;

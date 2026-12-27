@@ -4,5 +4,5 @@
 - [ ] Build the public website, authentication, and translator marketplace.
 - [ ] Build role-based Client, Translator, and Admin dashboards.
 - [ ] Connect order creation, quotations, payments, delivery, revisions, disputes, and messaging.
-- [ ] Add earnings, payouts, verification, reports, and settings interactions.
+- [ ] Add earnings, payouts, verification, and reports.
 - [ ] Test core business rules and verify key desktop and mobile flows in the browser.

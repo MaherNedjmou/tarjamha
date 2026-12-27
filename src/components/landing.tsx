@@ -3,12 +3,9 @@ import {
   ArrowRight,
   Award,
   Clock3,
-  FileCheck2,
-  Search,
   ShieldCheck,
   Sparkles,
   Star,
-  UploadCloud,
   Users,
   WalletCards,
 } from "lucide-react";
@@ -17,7 +14,6 @@ import { SectionHeading, TranslatorCard } from "@/components/shared";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/AppContext";
-import { CHAT_ENABLED } from "@/lib/features";
 import heroImage from "@/assets/hero-img.png";
 import whyImage from "@/assets/why-img.png";
 
@@ -25,7 +21,7 @@ export function LandingPage() {
   const { translators } = useApp();
   const featured = ["t1", "t3", "t2"].map((id) => translators.find((translator) => translator.id === id)).filter((translator) => translator !== undefined);
   const users = [["Looking for a Translator?", "Find the right expert for your needs"], ["Are you a translator?", "Join us and grow your business"]];
-  
+  const faqs = [["How do I find a translator?", "You can search for translators by language pair, domain expertise, and availability. Use our filters to narrow down your options."], ["What are the costs involved?", "Costs vary depending on the translator's rates and the complexity of your project. You will receive a quote before confirming any work."], ["How do I communicate with my translator?", "Once you select a translator, you can communicate directly through our platform's messaging system."], ["What if I'm not satisfied with the translation?", "We have a review and revision process in place. If you're not satisfied, you can request revisions or discuss concerns with your translator."], ["Is my information secure?", "Yes, we prioritize your privacy and data security. All communications and transactions are encrypted and handled securely."]];
   return (
     <PublicLayout>
       <section className="relative overflow-hidden border-b bg-background">
@@ -39,7 +35,7 @@ export function LandingPage() {
               </Button>
             </div>
           </div>
-          <div className="relative hidden lg:block"><img src={heroImage} alt="Illustration of a translator working on a laptop" className="mx-auto w-full max-w-lg" /></div>
+          <div className="w-full"><img src={heroImage} alt="Illustration of a translator working on a laptop" className="mx-auto w-full max-w-lg" /></div>
         </div>
       </section>
 
@@ -50,16 +46,6 @@ export function LandingPage() {
             <p className="font-display text-2xl font-extrabold text-foreground">{value}</p>
             <p className="mt-1 text-sm text-muted-foreground">{label}</p>
           </div>)}
-        </div>
-      </section>
-
-      <section id="how-it-works" className="page-container py-20 lg:py-24">
-        <SectionHeading align="center" eyebrow="A simpler workflow" title="From document to delivery, without the friction" description="A clear, guided process keeps you informed and your project moving forward." />
-        <div className="relative mt-12 grid gap-6 md:grid-cols-3">
-          <div className="absolute left-[17%] right-[17%] top-10 hidden border-t border-dashed border-primary/25 md:block" />
-          <Step number="01" icon={<Search />} title="Find your expert" text="Search verified translators by language, specialty, location, rating and price." />
-          <Step number="02" icon={<UploadCloud />} title="Share your project" text="Upload documents, set your deadline and receive a clear, tailored quotation." />
-          <Step number="03" icon={<FileCheck2 />} title="Review and approve" text={CHAT_ENABLED ? "Track progress, chat with your translator and approve the final delivery." : "Track progress and approve the final delivery."} />
         </div>
       </section>
 
@@ -99,13 +85,7 @@ export function LandingPage() {
       <section className="page-container grid gap-10 py-20 lg:grid-cols-[.8fr_1.2fr] lg:py-24">
         <SectionHeading eyebrow="Common questions" title="Everything you need to know" description="A few helpful answers before you start your first translation project." />
         <Accordion type="single" collapsible className="rounded-2xl border bg-background px-6 shadow-soft">
-          {[
-            ["How are translators verified?", "Translators can submit official certification, professional identification and supporting documents. Our admin team reviews these before displaying a Verified badge. Freelance translators without official certification can still offer services with a clear profile status."],
-            ["How much does a translation cost?", "Each translator sets their own page, word or fixed-document rates. After reviewing your files and deadline, the translator sends a tailored quotation. You see the full price before choosing a simulated payment method in this prototype."],
-            ["Which languages and subjects are available?", "The marketplace covers Arabic, French, English, Spanish and German across legal, medical, academic, technical, business, financial, literary and general translation."],
-            ["What happens if my translation needs changes?", "You can select the affected documents, explain the issue and request up to two revisions per order. If the appeals are exhausted and a disagreement remains, an administrator can review the dispute; no automatic refund is issued."],
-            ["Are payments real in this prototype?", "No. CIB, Edahabia and bank transfer checkouts are simulated for demonstration only. No banking details are collected and no real funds move."],
-          ].map(([question, answer], index) => <AccordionItem key={question} value={`item-${index}`} className={index === 4 ? "border-b-0" : ""}><AccordionTrigger className="py-5 text-sm font-semibold hover:text-primary hover:no-underline">{question}</AccordionTrigger><AccordionContent className="pb-5 text-sm leading-6 text-muted-foreground">{answer}</AccordionContent></AccordionItem>)}
+          {faqs.map(([question, answer], index) => <AccordionItem key={question} value={`item-${index}`} className={index === 4 ? "border-b-0" : ""}><AccordionTrigger className="py-5 text-sm font-semibold hover:text-primary hover:no-underline">{question}</AccordionTrigger><AccordionContent className="pb-5 text-sm leading-6 text-muted-foreground">{answer}</AccordionContent></AccordionItem>)}
         </Accordion>
       </section>
 
@@ -120,10 +100,6 @@ export function LandingPage() {
       </section>
     </PublicLayout>
   );
-}
-
-function Step({ number, icon, title, text }: { number: string; icon: React.ReactNode; title: string; text: string }) {
-  return <div className="relative rounded-2xl border bg-background p-6 text-center shadow-soft"><span className="relative mx-auto flex size-20 items-center justify-center rounded-2xl border-8 border-background bg-primary-soft text-primary [&>svg]:size-6">{icon}</span><span className="absolute right-5 top-4 font-display text-xs font-bold text-primary/45">{number}</span><h3 className="mt-5 text-lg font-bold">{title}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p></div>;
 }
 
 function Benefit({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {

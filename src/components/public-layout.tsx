@@ -7,7 +7,6 @@ import { useApp } from "@/context/AppContext";
 
 const links = [
   { label: "Home", to: "/" },
-  { label: "How It Works", to: "/how-it-works" },
   { label: "Become a Translator", to: "/become-translator" },
   { label: "About Us", to: "/about" },
 ] as const;
@@ -33,10 +32,8 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       </header>
       <main>{children}</main>
       <footer className="border-t bg-secondary/35">
-        <div className="page-container grid gap-10 py-12 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <div className="page-container flex flex-col gap-10 py-10 sm:flex-row sm:justify-between">
           <div><Logo /><p className="mt-4 max-w-xs text-sm leading-6 text-muted-foreground">Professional translation, built on trust. Connect with verified language experts across Algeria and beyond.</p></div>
-          <FooterColumn title="Marketplace" items={[{ label: "How it works", to: "/how-it-works" }, { label: "Become a translator", to: "/become-translator" }]} />
-          <FooterColumn title="Company" items={[{ label: "About us", to: "/about" }, { label: "Contact", to: "/about" }, { label: "Help centre", to: "/how-it-works" }]} />
           <div><h3 className="text-sm font-bold">Get started</h3><p className="mt-4 text-sm leading-6 text-muted-foreground">Ready for a translation you can rely on?</p><Button asChild variant="outline" className="mt-4 rounded-lg"><Link to="/register">Create free account<ArrowRight /></Link></Button></div>
         </div>
         <div className="border-t"><div className="page-container flex flex-col gap-2 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"><p>© 2026 Tarjamha. All rights reserved.</p><p>Frontend prototype · Simulated services and payments</p></div></div>

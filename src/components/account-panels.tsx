@@ -1,17 +1,15 @@
 import { useEffect, useState, type ChangeEvent } from "react";
-import { BadgeCheck, Check, ChevronLeft, ChevronRight, FileText, RotateCcw, Save, ShieldCheck, UploadCloud, X } from "lucide-react";
+import { BadgeCheck, Check, ChevronLeft, ChevronRight, FileText, Save, ShieldCheck, UploadCloud, X } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardPageHeader } from "@/components/dashboard-layout";
-import { ConfirmAction, StatusBadge, TranslatorAvatar } from "@/components/shared";
+import { StatusBadge, TranslatorAvatar } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/context/AppContext";
-import { CHAT_ENABLED } from "@/lib/features";
 import { createVerificationDocument } from "@/lib/verification-documents";
 import { DOMAINS, LANGUAGES, WILAYAS } from "@/data/constants";
 import type { LanguagePair, MockDocument, Translator, TranslatorType } from "@/types";
@@ -74,23 +72,8 @@ export function TranslatorVerificationPanel() {
   return <><DashboardPageHeader title="Verification" description="Submit official credentials for Admin review. Submitted documents remain unverified until an Admin reviews them." /><div className="surface-card max-w-3xl p-6 sm:p-8"><div className="flex items-center gap-4 rounded-xl bg-primary-soft/55 p-5"><span className="flex size-11 items-center justify-center rounded-xl bg-background text-primary"><ShieldCheck className="size-5" /></span><div><p className="text-xs text-muted-foreground">Current status</p><div className="mt-1"><StatusBadge status={translator.verification} /></div></div></div>{translator.verificationNote && <p className="mt-5 rounded-lg bg-destructive/10 p-4 text-sm text-destructive">{translator.verificationNote}</p>}<div className="mt-6"><div className="flex items-center justify-between"><h2 className="text-base font-bold">Certification documents</h2>{translator.verification === "Verified" && !editing && <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Update documents</Button>}</div><div className="mt-4 space-y-2">{documents.map((document, index) => <div key={`${document.name}-${index}`} className="flex items-center gap-3 rounded-lg border p-3"><FileText className="size-4 text-primary" /><span className="min-w-0 flex-1 truncate text-sm">{document.name}</span><span className="text-xs text-muted-foreground">{document.size}</span>{document.url && <Button asChild variant="outline" size="sm"><a href={document.url} target="_blank" rel="noreferrer">Open document</a></Button>}</div>)}</div>{canSubmit && <div className="mt-4"><FileInput onFiles={(files) => setDocuments((current) => [...current, ...files])} /><Button className="mt-5" disabled={!documents.length} onClick={() => { const result = submitVerification(translator.id, documents); if (!result.ok) { toast.error(result.message); return; } setEditing(false); toast.success("Verification submitted for Admin review"); }}><BadgeCheck />Submit for review</Button></div>}{translator.verification === "Pending Review" && <p className="mt-4 text-sm text-muted-foreground">Your documents are waiting for an Admin decision.</p>}</div></div></>;
 }
 
-export function SettingsPanel() {
-  const { user, commissionRate, setCommissionRate, resetDemo } = useApp();
-  const [rate, setRate] = useState(commissionRate);
-  const [orderEmails, setOrderEmails] = useState(true);
-  const [messageEmails, setMessageEmails] = useState(true);
-  useEffect(() => {
-    const saved = localStorage.getItem("translora-notification-preferences");
-    if (saved) { const parsed = JSON.parse(saved) as { orderEmails: boolean; messageEmails: boolean }; setOrderEmails(parsed.orderEmails); setMessageEmails(parsed.messageEmails); }
-  }, []);
-  return <><DashboardPageHeader title="Settings" description="Manage prototype preferences and local demo data." /><div className="max-w-3xl space-y-6">{user?.role === "admin" && <section className="surface-card p-6"><h2 className="text-base font-bold">Platform commission</h2><p className="mt-1 text-xs text-muted-foreground">All translator net earnings and Admin revenue recalculate from this rate.</p><div className="mt-5 flex items-end gap-3"><div className="max-w-40"><Label htmlFor="commission" className="field-label">Commission (%)</Label><Input id="commission" type="number" min="0" max="50" value={rate} onChange={(event) => setRate(Number(event.target.value))} /></div><Button onClick={() => { setCommissionRate(rate); toast.success("Commission rate updated"); }}>Save rate</Button></div></section>}<section className="surface-card p-6"><h2 className="text-base font-bold">Notification preferences</h2><div className="mt-5 space-y-4"><Preference label="Order status emails" text="Simulated notifications for quotations, deliveries and revisions." checked={orderEmails} onChange={setOrderEmails} />{CHAT_ENABLED && <Preference label="New message emails" text="Simulated notifications when a new order message arrives." checked={messageEmails} onChange={setMessageEmails} />}</div><Button className="mt-5" onClick={() => { localStorage.setItem("translora-notification-preferences", JSON.stringify({ orderEmails, messageEmails })); toast.success("Notification preferences saved"); }}><Save />Save preferences</Button></section><section className="surface-card p-6"><h2 className="text-base font-bold">Demo data</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Restore the original translators, clients, orders, payments{CHAT_ENABLED ? " and conversations" : ""}. This cannot be undone.</p><ConfirmAction destructive trigger={<Button variant="outline" className="mt-4 text-destructive"><RotateCcw />Reset demo data</Button>} title="Reset demo data" description="Restore all original mock records and remove every change saved in this browser?" onConfirm={() => { resetDemo(); toast.success("Demo data restored"); }} /></section></div></>;
-}
-
 function Field({ label, value, onChange, type = "text" }: { label: string; value: string; onChange: (value: string) => void; type?: string }) {
   return <div><Label className="field-label">{label}</Label><Input type={type} value={value} onChange={(event) => onChange(event.target.value)} className="h-11" /></div>;
-}
-function NumberField({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
-  return <div><Label className="field-label">{label}</Label><Input type="number" min="0" value={value} onChange={(event) => onChange(Number(event.target.value))} className="h-11" /></div>;
 }
 function FileInput({ onFiles }: { onFiles: (files: MockDocument[]) => void }) {
   const [error, setError] = useState("");
@@ -104,7 +87,4 @@ function FileInput({ onFiles }: { onFiles: (files: MockDocument[]) => void }) {
     setError(results.flatMap((result) => result.status === "rejected" ? [result.reason instanceof Error ? result.reason.message : "A document could not be read."] : []).join(" "));
   };
   return <div><label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-primary/30 bg-primary-soft/35 p-5 text-sm font-semibold text-primary"><UploadCloud className="size-5" />Upload PDF credentials<input type="file" accept=".pdf,application/pdf" multiple className="sr-only" onChange={upload} /></label><p className="mt-2 text-xs text-muted-foreground">Files are saved locally for Admin review. Uploading does not verify a credential.</p>{error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}</div>;
-}
-function Preference({ label, text, checked, onChange }: { label: string; text: string; checked: boolean; onChange: (checked: boolean) => void }) {
-  return <label className="flex items-center justify-between gap-4 rounded-xl border p-4"><span><span className="block text-sm font-semibold">{label}</span><span className="mt-1 block text-xs text-muted-foreground">{text}</span></span><Switch checked={checked} onCheckedChange={onChange} /></label>;
 }

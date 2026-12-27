@@ -6,15 +6,15 @@ export type OrderStatus =
   | "Accepted"
   | "Rejected"
   | "Awaiting Payment"
-  | "Paid"
   | "In Progress"
   | "Submitted"
   | "Under Review"
   | "Revision Requested"
+  | "Awaiting Final Payment"
   | "Completed"
   | "Cancelled"
   | "Disputed";
-export type PaymentStatus = "Not Required" | "Pending" | "Paid" | "Failed" | "Refunded";
+export type PaymentStatus = "Not Required" | "Pending" | "Partially Paid" | "Paid" | "Failed" | "Refunded";
 export type PaymentMethod = "CIB" | "Edahabia" | "Bank Transfer";
 
 export interface User {
@@ -118,9 +118,9 @@ export interface Order {
   createdAt: string;
   status: OrderStatus;
   price: number;
+  paidAmount: number;
   paymentStatus: PaymentStatus;
   paymentMethod?: PaymentMethod;
-  progress: number;
   appealsUsed: number;
   revisions: Revision[];
   timeline: TimelineEvent[];

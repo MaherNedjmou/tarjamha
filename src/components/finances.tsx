@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApp } from "@/context/AppContext";
-import { formatDZD, isActiveOrder, splitOrderAmount } from "@/lib/order-utils";
+import { formatDZD, getPaymentDue, splitOrderAmount } from "@/lib/order-utils";
 import type { PayoutRequest } from "@/types";
 
 export function ClientPaymentsPage() {
@@ -19,9 +19,31 @@ export function ClientPaymentsPage() {
   const ownOrders = orders.filter((order) => order.clientId === clientId);
   const ownTransactions = transactions.filter((transaction) => transaction.clientId === clientId);
   const totalSpent = ownTransactions.filter((transaction) => transaction.type === "Payment" && transaction.status === "Completed").reduce((sum, transaction) => sum + transaction.amount, 0);
-  const pending = ownOrders.filter((order) => order.status === "Awaiting Payment");
-  const pendingAmount = pending.reduce((sum, order) => sum + order.price, 0);
-  return <><DashboardPageHeader title="Payments" description="Review pending quotations and your complete simulated payment history." /><div className="grid gap-4 sm:grid-cols-3"><StatCard label="Total Spent" value={formatDZD(totalSpent)} icon={<WalletCards className="size-5" />} tone="green" /><StatCard label="Pending Payments" value={formatDZD(pendingAmount)} icon={<Clock3 className="size-5" />} tone="amber" /><StatCard label="Completed Payments" value={ownTransactions.filter((transaction) => transaction.status === "Completed").length} icon={<CheckCircle2 className="size-5" />} /></div>{pending.length > 0 && <section className="mt-7"><h2 className="mb-4 text-base font-bold">Awaiting your payment</h2><div className="grid gap-4 lg:grid-cols-2">{pending.map((order) => <div key={order.id} className="surface-card flex items-center gap-4 p-5"><span className="flex size-10 items-center justify-center rounded-xl bg-violet-soft text-violet"><ReceiptText className="size-5" /></span><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{order.title}</p><p className="mt-1 text-xs text-muted-foreground">{order.id} · {formatDZD(order.price)}</p></div><Button asChild size="sm" className="rounded-lg"><Link to="/checkout/$orderId" params={{ orderId: order.id }}>Pay now<ArrowRight /></Link></Button></div>)}</div></section>}<section className="mt-7"><h2 className="mb-4 text-base font-bold">Payment history</h2>{ownTransactions.length ? <div className="surface-card overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead className="border-b bg-secondary/60 text-xs text-muted-foreground"><tr><th className="px-5 py-3.5">Transaction</th><th className="px-5 py-3.5">Order ID</th><th className="px-5 py-3.5">Date</th><th className="px-5 py-3.5">Method</th><th className="px-5 py-3.5">Amount</th><th className="px-5 py-3.5">Status</th></tr></thead><tbody className="divide-y">{ownTransactions.map((transaction) => <tr key={transaction.id}><td className="px-5 py-4"><span className="font-semibold">{transaction.id}</span><span className="mt-1 block text-xs text-muted-foreground">{transaction.type}</span></td><td className="px-5 py-4"><Link to="/orders/$orderId" params={{ orderId: transaction.orderId }} className="font-medium text-primary hover:underline">{transaction.orderId}</Link></td><td className="px-5 py-4 text-xs text-muted-foreground">{transaction.date}</td><td className="px-5 py-4 text-xs">{transaction.method}</td><td className="px-5 py-4 font-semibold">{transaction.type === "Refund" ? "−" : ""}{formatDZD(transaction.amount)}</td><td className="px-5 py-4"><StatusBadge status={transaction.status} /></td></tr>)}</tbody></table></div></div> : <EmptyState title="No payments yet" description="Completed and failed payment simulations will appear here." />}</section></>;
+  const pending = ownOrders.filter((order) => order.status === "Awaiting Payment" || order.status === "Awaiting Final Payment");
+  const pendingAmount = pending.reduce((sum, order) => sum + getPaymentDue(order), 0);
+  return <>
+    <DashboardPageHeader title="Payments" description="Review deposit and balance payments and your simulated payment history." />
+    <div className="grid gap-4 sm:grid-cols-3">
+      <StatCard label="Total Spent" value={formatDZD(totalSpent)} icon={<WalletCards className="size-5" />} tone="green" />
+      <StatCard label="Pending Payments" value={formatDZD(pendingAmount)} icon={<Clock3 className="size-5" />} tone="amber" />
+      <StatCard label="Completed Payments" value={ownTransactions.filter((transaction) => transaction.status === "Completed").length} icon={<CheckCircle2 className="size-5" />} />
+    </div>
+    {pending.length > 0 && <section className="mt-7">
+      <h2 className="mb-4 text-base font-bold">Awaiting your payment</h2>
+      <div className="grid gap-4 lg:grid-cols-2">{pending.map((order) => <div key={order.id} className="surface-card flex items-center gap-4 p-5">
+        <span className="flex size-10 items-center justify-center rounded-xl bg-violet-soft text-violet"><ReceiptText className="size-5" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold">{order.title}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{order.id} · {order.status === "Awaiting Payment" ? "50% deposit" : "Final balance"} · {formatDZD(getPaymentDue(order))} due</p>
+        </div>
+        <Button asChild size="sm" className="rounded-lg"><Link to="/checkout/$orderId" params={{ orderId: order.id }}>Pay now<ArrowRight /></Link></Button>
+      </div>)}</div>
+    </section>}
+    <section className="mt-7">
+      <h2 className="mb-4 text-base font-bold">Payment history</h2>
+      {ownTransactions.length ? <div className="surface-card overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead className="border-b bg-secondary/60 text-xs text-muted-foreground"><tr><th className="px-5 py-3.5">Transaction</th><th className="px-5 py-3.5">Order ID</th><th className="px-5 py-3.5">Date</th><th className="px-5 py-3.5">Method</th><th className="px-5 py-3.5">Amount</th><th className="px-5 py-3.5">Status</th></tr></thead><tbody className="divide-y">{ownTransactions.map((transaction) => <tr key={transaction.id}><td className="px-5 py-4"><span className="font-semibold">{transaction.id}</span><span className="mt-1 block text-xs text-muted-foreground">{transaction.type}</span></td><td className="px-5 py-4"><Link to="/orders/$orderId" params={{ orderId: transaction.orderId }} className="font-medium text-primary hover:underline">{transaction.orderId}</Link></td><td className="px-5 py-4 text-xs text-muted-foreground">{transaction.date}</td><td className="px-5 py-4 text-xs">{transaction.method}</td><td className="px-5 py-4 font-semibold">{transaction.type === "Refund" ? "−" : ""}{formatDZD(transaction.amount)}</td><td className="px-5 py-4"><StatusBadge status={transaction.status} /></td></tr>)}</tbody></table></div></div> : <EmptyState title="No payments yet" description="Completed and failed payment simulations will appear here." />}
+    </section>
+  </>;
 }
 
 export function TranslatorEarningsPage() {

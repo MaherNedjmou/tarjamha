@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { AppProvider, useApp } from "@/context/AppContext";
 import { initialOrders } from "@/data/orders";
 import { initialTranslators } from "@/data/translators";
-import { canTranslatorViewClient } from "@/lib/order-utils";
+import { canTranslatorViewClient, hasVerifiedOfficialCertification } from "@/lib/order-utils";
 
 describe("translator reviews", () => {
   beforeEach(() => {
@@ -47,7 +47,10 @@ describe("translator reviews", () => {
     expect(premature?.ok).toBe(false);
 
     act(() => {
-      result.current.updateOrder("TR-2403", { status: "Completed", progress: 100 });
+      expect(result.current.updateOrder("TR-2403", { status: "Awaiting Final Payment" }).ok).toBe(true);
+    });
+    act(() => {
+      expect(result.current.processPayment("TR-2403", "CIB", true)).toBe(true);
     });
 
     let submitted: { ok: boolean; message: string } | undefined;
@@ -76,5 +79,22 @@ describe("anonymous client details", () => {
     expect(canTranslatorViewClient("Rejected")).toBe(false);
     expect(canTranslatorViewClient("Cancelled")).toBe(false);
     expect(canTranslatorViewClient("Accepted")).toBe(true);
+  });
+});
+
+describe("official certification badge", () => {
+  it("is shown only for translators with verified official credentials", () => {
+    expect(hasVerifiedOfficialCertification({
+      type: "Official Certified Translator",
+      verification: "Verified",
+    })).toBe(true);
+    expect(hasVerifiedOfficialCertification({
+      type: "Freelance Translator",
+      verification: "Verified",
+    })).toBe(false);
+    expect(hasVerifiedOfficialCertification({
+      type: "Official Certified Translator",
+      verification: "Pending Review",
+    })).toBe(false);
   });
 });

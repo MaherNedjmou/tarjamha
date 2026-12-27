@@ -24,10 +24,10 @@ export const STATUS_ORDER = [
   "Pending",
   "Accepted",
   "Awaiting Payment",
-  "Paid",
   "In Progress",
   "Submitted",
   "Under Review",
   "Revision Requested",
+  "Awaiting Final Payment",
   "Completed",
 ] as const;

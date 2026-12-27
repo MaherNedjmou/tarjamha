@@ -60,7 +60,7 @@ export function LandingPage() {
             <SectionHeading eyebrow="Why Tarjamha" title="Confidence in every word" description="We make professional translation more transparent, more manageable and more dependable for everyone involved." />
             <div className="mt-8 grid gap-5 sm:grid-cols-2">
               <Benefit icon={<ShieldCheck />} title="Verified expertise" text="Credentials and official certifications are reviewed by our team." />
-              <Benefit icon={<Clock3 />} title="Clear deadlines" text="Follow progress and milestones from request to final delivery." />
+              <Benefit icon={<Clock3 />} title="Clear deadlines" text="Follow each order stage from request to final delivery." />
             </div>
           </div>
         </div>

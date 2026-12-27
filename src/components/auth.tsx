@@ -126,23 +126,6 @@ export function AuthPage({
             Join a trusted marketplace where professional expertise, clear
             collaboration and quality come together.
           </p>
-          <div className="mt-8 space-y-4">
-            {[
-              "Verified translator credentials",
-              "Clear orders and revision history",
-              ...(CHAT_ENABLED ? ["Secure, order-specific conversations"] : []),
-            ].map((item) => (
-              <div
-                key={item}
-                className="flex items-center gap-3 text-sm font-medium"
-              >
-                <span className="flex size-6 items-center justify-center rounded-full bg-background text-primary">
-                  <Check className="size-3.5" />
-                </span>
-                {item}
-              </div>
-            ))}
-          </div>
         </div>
         <p className="relative text-xs text-muted-foreground">
           Professional translation, made simple.

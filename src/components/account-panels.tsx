@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent } from "react";
-import { BadgeCheck, Check, ChevronLeft, ChevronRight, FileText, Save, ShieldCheck, UploadCloud, X } from "lucide-react";
+import { BadgeCheck, ChevronLeft, ChevronRight, FileText, Save, ShieldCheck, UploadCloud, X } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardPageHeader } from "@/components/dashboard-layout";
 import { StatusBadge, TranslatorAvatar } from "@/components/shared";
@@ -8,6 +8,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/context/AppContext";
 import { createVerificationDocument } from "@/lib/verification-documents";
@@ -51,12 +53,111 @@ export function TranslatorProfilePanel() {
     if (form.languages.some((pair) => pair.source === source && pair.target === target)) return setError("This language pair is already listed.");
     patch({ languages: [...form.languages, { source, target }] }); setError("");
   };
-  return <><DashboardPageHeader title="My professional profile" description="Complete your details, expertise and pricing. Changes are saved locally at every step." /><div className="mb-6 grid grid-cols-3 gap-2">{["Personal information", "Expertise & languages", "Pricing & review"].map((label, index) => <button key={label} onClick={() => setStep(index)} className={`rounded-xl border p-3 text-left text-xs font-semibold ${index === step ? "border-primary bg-primary-soft text-primary" : "bg-background text-muted-foreground"}`}><span className="mr-2 inline-flex size-5 items-center justify-center rounded-full bg-background text-[10px]">{index < step ? <Check className="size-3" /> : index + 1}</span><span className="hidden sm:inline">{label}</span></button>)}</div><div className="surface-card p-6 sm:p-8">
-    {step === 0 && <div><div className="flex flex-col gap-5 border-b pb-6 sm:flex-row sm:items-center"><TranslatorAvatar translator={{ ...translator, avatar: form.avatar }} size="lg" /><div><Label className="field-label">Profile picture</Label><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold hover:bg-secondary"><UploadCloud className="size-4" />Choose image<input type="file" accept="image/*" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === "string") patch({ avatar: reader.result }); }; reader.readAsDataURL(file); }} /></label></div></div><div className="mt-6 grid gap-5 sm:grid-cols-2"><Field label="First name" value={form.firstName} onChange={(firstName) => patch({ firstName })} /><Field label="Last name" value={form.lastName} onChange={(lastName) => patch({ lastName })} /><Field label="Phone number" value={form.phone} onChange={(phone) => patch({ phone })} /><Field label="Email" type="email" value={form.email} onChange={(email) => patch({ email })} /><div><Label className="field-label">Wilaya</Label><Select value={form.wilaya} onValueChange={(wilaya) => patch({ wilaya })}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger><SelectContent>{WILAYAS.map((wilaya) => <SelectItem key={wilaya} value={wilaya}>{wilaya}</SelectItem>)}</SelectContent></Select></div><Field label="City" value={form.city} onChange={(city) => patch({ city })} /><div className="sm:col-span-2"><Label className="field-label">Translator type</Label><Select value={form.type} onValueChange={(type) => patch({ type: type as TranslatorType })}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Freelance Translator">Freelance Translator</SelectItem><SelectItem value="Official Certified Translator">Official Certified Translator</SelectItem></SelectContent></Select></div><div className="sm:col-span-2"><Label className="field-label">Professional biography</Label><Textarea value={form.bio} onChange={(event) => patch({ bio: event.target.value })} className="min-h-28" /></div>{form.type === "Official Certified Translator" && <div className="sm:col-span-2"><Label className="field-label">Certification and supporting documents</Label><FileInput onFiles={(certificates) => patch({ certificates: [...form.certificates, ...certificates] })} /><div className="mt-2 flex flex-wrap gap-2">{form.certificates.map((document) => <span key={document.name} className="rounded-lg bg-secondary px-2.5 py-1.5 text-xs">{document.name}</span>)}</div></div>}</div></div>}
-    {step === 1 && <div><h2 className="text-base font-bold">Specializations</h2><div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">{DOMAINS.map((domain) => <label key={domain} className="flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm"><Checkbox checked={form.domains.includes(domain)} onCheckedChange={(checked) => patch({ domains: checked === true ? [...form.domains, domain] : form.domains.filter((item) => item !== domain) })} />{domain}</label>)}</div><h2 className="mt-8 text-base font-bold">Language pairs</h2><div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]"><Select value={source} onValueChange={setSource}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger><SelectContent>{LANGUAGES.map((language) => <SelectItem key={language} value={language}>{language}</SelectItem>)}</SelectContent></Select><Select value={target} onValueChange={setTarget}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger><SelectContent>{LANGUAGES.map((language) => <SelectItem key={language} value={language}>{language}</SelectItem>)}</SelectContent></Select><Button type="button" variant="outline" onClick={addPair}>Add pair</Button></div><div className="mt-4 space-y-2">{form.languages.map((pair, index) => <div key={`${pair.source}-${pair.target}`} className="flex items-center rounded-lg border p-3 text-sm"><span className="flex-1 font-medium">{pair.source} → {pair.target}</span><Button variant="ghost" size="icon-sm" onClick={() => patch({ languages: form.languages.filter((_, itemIndex) => itemIndex !== index) })} aria-label={`Remove ${pair.source} to ${pair.target}`}><X /></Button></div>)}</div></div>}
-    {step === 2 && <div><h2 className="text-base font-bold">Pricing configuration</h2><div className="mt-5 grid gap-5 sm:grid-cols-3"><NumberField label="Price per page (DA)" value={form.pricePerPage} onChange={(pricePerPage) => patch({ pricePerPage, startingPrice: pricePerPage })} /><NumberField label="Price per word (DA)" value={form.pricePerWord} onChange={(pricePerWord) => patch({ pricePerWord })} /><NumberField label="Fixed document price (DA)" value={form.fixedPrice} onChange={(fixedPrice) => patch({ fixedPrice })} /></div><label className="mt-6 flex items-center justify-between rounded-xl border p-4"><span><span className="block text-sm font-semibold">Custom quotations</span><span className="mt-1 block text-xs text-muted-foreground">Allow tailored prices after reviewing client documents.</span></span><Switch checked={form.customQuote} onCheckedChange={(customQuote) => patch({ customQuote })} /></label><div className="mt-7 rounded-xl bg-secondary/60 p-5"><h3 className="text-sm font-bold">Profile review</h3><p className="mt-2 text-sm text-muted-foreground">{form.firstName} {form.lastName} · {form.type}</p><p className="mt-2 text-xs leading-5 text-muted-foreground">{form.domains.join(", ")}<br />{form.languages.map((pair) => `${pair.source} → ${pair.target}`).join(" · ")}</p></div></div>}
-    {error && <p role="alert" className="mt-5 rounded-lg bg-destructive/10 p-3 text-xs text-destructive">{error}</p>}<div className="mt-8 flex items-center justify-between border-t pt-5"><Button variant="outline" disabled={step === 0} onClick={() => { setStep((current) => Math.max(0, current - 1)); setError(""); }}><ChevronLeft />Back</Button>{step < 2 ? <Button onClick={next}>Save & continue<ChevronRight /></Button> : <Button onClick={save}><Save />Save professional profile</Button>}</div>
-  </div></>;
+  return <>
+    <DashboardPageHeader title="My professional profile" description="Complete your details, expertise and pricing. Changes are saved locally at every step." />
+    <Tabs value={String(step)} onValueChange={(value) => { setStep(Number(value)); setError(""); }}>
+      <TabsList className="mb-6 grid h-auto w-full grid-cols-3 gap-1">
+        <TabsTrigger value="0" className="h-auto min-h-10 whitespace-normal px-2 py-2 text-xs sm:text-sm">Personal information</TabsTrigger>
+        <TabsTrigger value="1" className="h-auto min-h-10 whitespace-normal px-2 py-2 text-xs sm:text-sm">Expertise &amp; languages</TabsTrigger>
+        <TabsTrigger value="2" className="h-auto min-h-10 whitespace-normal px-2 py-2 text-xs sm:text-sm">Pricing &amp; review</TabsTrigger>
+      </TabsList>
+      <div className="surface-card p-6 sm:p-8">
+        <TabsContent value="0">
+          <div className="flex flex-col gap-5 border-b pb-6 sm:flex-row sm:items-center">
+            <TranslatorAvatar translator={{ ...translator, avatar: form.avatar }} size="lg" />
+            <div>
+              <Label className="field-label">Profile picture</Label>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold hover:bg-secondary">
+                <UploadCloud className="size-4" />Choose image
+                <input type="file" accept="image/*" className="sr-only" onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => { if (typeof reader.result === "string") patch({ avatar: reader.result }); };
+                  reader.readAsDataURL(file);
+                }} />
+              </label>
+            </div>
+          </div>
+          <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            <Field label="First name" value={form.firstName} onChange={(firstName) => patch({ firstName })} />
+            <Field label="Last name" value={form.lastName} onChange={(lastName) => patch({ lastName })} />
+            <Field label="Phone number" value={form.phone} onChange={(phone) => patch({ phone })} />
+            <Field label="Email" type="email" value={form.email} onChange={(email) => patch({ email })} />
+            <div>
+              <Label className="field-label">Wilaya</Label>
+              <Select value={form.wilaya} onValueChange={(wilaya) => patch({ wilaya })}>
+                <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                <SelectContent>{WILAYAS.map((wilaya) => <SelectItem key={wilaya} value={wilaya}>{wilaya}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <Field label="City" value={form.city} onChange={(city) => patch({ city })} />
+            <div className="sm:col-span-2">
+              <Label className="field-label">Translator type</Label>
+              <Select value={form.type} onValueChange={(type) => patch({ type: type as TranslatorType })}>
+                <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Freelance Translator">Freelance Translator</SelectItem>
+                  <SelectItem value="Official Certified Translator">Official Certified Translator</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="sm:col-span-2">
+              <Label className="field-label">Professional biography</Label>
+              <Textarea value={form.bio} onChange={(event) => patch({ bio: event.target.value })} className="min-h-28" />
+            </div>
+            {form.type === "Official Certified Translator" && <div className="sm:col-span-2">
+              <Label className="field-label">Certification and supporting documents</Label>
+              <FileInput onFiles={(certificates) => patch({ certificates: [...form.certificates, ...certificates] })} />
+              <div className="mt-2 flex flex-wrap gap-2">{form.certificates.map((document) => <span key={document.name} className="rounded-lg bg-secondary px-2.5 py-1.5 text-xs">{document.name}</span>)}</div>
+            </div>}
+          </div>
+        </TabsContent>
+        <TabsContent value="1">
+          <h2 className="text-base font-bold">Specializations</h2>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {DOMAINS.map((domain) => <label key={domain} className="flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm">
+              <Checkbox checked={form.domains.includes(domain)} onCheckedChange={(checked) => patch({ domains: checked === true ? [...form.domains, domain] : form.domains.filter((item) => item !== domain) })} />{domain}
+            </label>)}
+          </div>
+          <h2 className="mt-8 text-base font-bold">Language pairs</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+            <Select value={source} onValueChange={setSource}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger><SelectContent>{LANGUAGES.map((language) => <SelectItem key={language} value={language}>{language}</SelectItem>)}</SelectContent></Select>
+            <Select value={target} onValueChange={setTarget}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger><SelectContent>{LANGUAGES.map((language) => <SelectItem key={language} value={language}>{language}</SelectItem>)}</SelectContent></Select>
+            <Button type="button" variant="outline" onClick={addPair}>Add pair</Button>
+          </div>
+          <div className="mt-4 space-y-2">
+            {form.languages.map((pair, index) => <div key={`${pair.source}-${pair.target}`} className="flex items-center rounded-lg border p-3 text-sm">
+              <span className="flex-1 font-medium">{pair.source} → {pair.target}</span>
+              <Button type="button" variant="ghost" size="icon-sm" onClick={() => patch({ languages: form.languages.filter((_, itemIndex) => itemIndex !== index) })} aria-label={`Remove ${pair.source} to ${pair.target}`}><X /></Button>
+            </div>)}
+          </div>
+        </TabsContent>
+        <TabsContent value="2">
+          <h2 className="text-base font-bold">Pricing configuration</h2>
+          <div className="mt-5 grid gap-5 sm:grid-cols-3">
+            <NumberField id="translator-price-per-page" label="Price per page (DA)" value={form.pricePerPage} onChange={(pricePerPage) => patch({ pricePerPage, startingPrice: pricePerPage })} />
+            <NumberField id="translator-price-per-word" label="Price per word (DA)" value={form.pricePerWord} onChange={(pricePerWord) => patch({ pricePerWord })} />
+            <NumberField id="translator-fixed-price" label="Fixed document price (DA)" value={form.fixedPrice} onChange={(fixedPrice) => patch({ fixedPrice })} />
+          </div>
+          <label className="mt-6 flex items-center justify-between rounded-xl border p-4">
+            <span><span className="block text-sm font-semibold">Custom quotations</span><span className="mt-1 block text-xs text-muted-foreground">Allow tailored prices after reviewing client documents.</span></span>
+            <Switch aria-label="Custom quotations" checked={form.customQuote} onCheckedChange={(customQuote) => patch({ customQuote })} />
+          </label>
+          <div className="mt-7 rounded-xl bg-secondary/60 p-5">
+            <h3 className="text-sm font-bold">Profile review</h3>
+            <p className="mt-2 text-sm text-muted-foreground">{form.firstName} {form.lastName} · {form.type}</p>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">{form.domains.join(", ")}<br />{form.languages.map((pair) => `${pair.source} → ${pair.target}`).join(" · ")}</p>
+          </div>
+        </TabsContent>
+        {error && <p role="alert" className="mt-5 rounded-lg bg-destructive/10 p-3 text-xs text-destructive">{error}</p>}
+        <div className="mt-8 flex items-center justify-between border-t pt-5">
+          <Button type="button" variant="outline" disabled={step === 0} onClick={() => { setStep((current) => Math.max(0, current - 1)); setError(""); }}><ChevronLeft />Back</Button>
+          {step < 2 ? <Button type="button" onClick={next}>Save &amp; continue<ChevronRight /></Button> : <Button type="button" onClick={save}><Save />Save professional profile</Button>}
+        </div>
+      </div>
+    </Tabs>
+  </>;
 }
 
 export function TranslatorVerificationPanel() {
@@ -75,6 +176,11 @@ export function TranslatorVerificationPanel() {
 function Field({ label, value, onChange, type = "text" }: { label: string; value: string; onChange: (value: string) => void; type?: string }) {
   return <div><Label className="field-label">{label}</Label><Input type={type} value={value} onChange={(event) => onChange(event.target.value)} className="h-11" /></div>;
 }
+
+function NumberField({ id, label, value, onChange }: { id: string; label: string; value: number; onChange: (value: number) => void }) {
+  return <div><Label htmlFor={id} className="field-label">{label}</Label><Input id={id} type="number" min={0} step={1} value={value} onChange={(event) => onChange(Number(event.target.value))} className="h-11" /></div>;
+}
+
 function FileInput({ onFiles }: { onFiles: (files: MockDocument[]) => void }) {
   const [error, setError] = useState("");
   const upload = async (event: ChangeEvent<HTMLInputElement>) => {

@@ -3,7 +3,7 @@ import { OrderDetailsPage } from "@/components/order-details";
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/orders/$orderId")({
-  head: () => ({ meta: pageMeta("Order Details", "Review translation documents, quotation, progress, payment, revisions and delivery history.") }),
+  head: () => ({ meta: pageMeta("Order Details", "Review translation documents, quotation, payment stages, revisions and delivery history.") }),
   component: OrderDetailsRoute,
 });
 

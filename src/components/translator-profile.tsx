@@ -4,7 +4,7 @@ import { PublicLayout } from "@/components/public-layout";
 import { Rating, StatusBadge, TranslatorAvatar } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/AppContext";
-import { formatDZD } from "@/lib/order-utils";
+import { formatDZD, hasVerifiedOfficialCertification } from "@/lib/order-utils";
 
 type DashboardRole = "client" | "admin";
 type AdminSection = "overview" | "users" | "translators" | "clients" | "verifications" | "orders" | "payouts" | "transactions" | "disputes" | "reports";
@@ -85,7 +85,7 @@ export function TranslatorProfilePage({
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="font-display text-3xl font-extrabold">{translator.name}</h1>
-                  {translator.verification === "Verified" && <BadgeCheck className="size-6 fill-primary text-primary-foreground" />}
+                  {hasVerifiedOfficialCertification(translator) && <BadgeCheck className="size-6 fill-primary text-primary-foreground" aria-label="Officially certified translator" />}
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">{translator.type}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">

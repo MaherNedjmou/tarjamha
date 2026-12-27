@@ -4,7 +4,7 @@ import { initialConversations } from "@/data/conversations";
 import { initialOrders } from "@/data/orders";
 import { initialTransactions, initialPayouts } from "@/data/transactions";
 import { initialTranslators } from "@/data/translators";
-import { canRequestRevision, validateOrderUpdate, validateTranslatorProgressUpdate } from "@/lib/order-utils";
+import { canRequestRevision, getPaymentDue, validateOrderUpdate } from "@/lib/order-utils";
 import type {
   AppState,
   Client,
@@ -48,7 +48,6 @@ interface AppContextValue extends AppState {
   logout: () => void;
   createOrder: (input: NewOrderInput) => string;
   updateOrder: (id: string, updates: Partial<Order>, label?: string, detail?: string) => { ok: boolean; message: string };
-  updateTranslatorProgress: (id: string, progress: number) => { ok: boolean; message: string };
   requestRevision: (orderId: string, input: RevisionInput) => { ok: boolean; message: string };
   submitDelivery: (orderId: string, documents: MockDocument[]) => { ok: boolean; message: string };
   openDispute: (orderId: string, reason: string) => { ok: boolean; message: string };
@@ -92,10 +91,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const sampleTranslationOrder = initialOrders.find((order) => order.id === "TR-2416");
           const restoredOrders = parsed.orders.map((savedOrder) => {
             const seededOrder = initialOrders.find((order) => order.id === savedOrder.id);
-            if (!seededOrder) return savedOrder;
+            const status = (savedOrder.status as string) === "Paid" ? "In Progress" : savedOrder.status;
+            const activeWork = ["In Progress", "Submitted", "Under Review", "Revision Requested", "Awaiting Final Payment", "Disputed"].includes(status);
+            const paymentStatus = savedOrder.paymentStatus === "Paid" && activeWork
+              ? "Partially Paid"
+              : savedOrder.paymentStatus ?? (status === "Awaiting Payment" ? "Pending" : "Not Required");
+            const paidAmount = savedOrder.paidAmount ?? (paymentStatus === "Paid" ? savedOrder.price : paymentStatus === "Partially Paid" ? Math.ceil(savedOrder.price / 2) : 0);
+            const { progress: _legacyProgress, ...savedOrderWithoutProgress } = savedOrder as Order & { progress?: number };
+            const normalizedOrder = { ...savedOrderWithoutProgress, status, paymentStatus, paidAmount };
+            if (!seededOrder) return normalizedOrder;
             return {
-              ...savedOrder,
-              documents: savedOrder.documents.map((document, index) => {
+              ...normalizedOrder,
+              documents: normalizedOrder.documents.map((document, index) => {
                 const sourceUrl = seededOrder.documents[index]?.url;
                 return sourceUrl ? { ...document, url: sourceUrl } : document;
               }),
@@ -152,6 +159,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
         updates,
       });
       if (!validation.ok) return validation;
+      const role = state.user?.role;
+      if (updates.paidAmount !== undefined || updates.paymentMethod !== undefined) {
+        return { ok: false, message: "Payment totals and methods can only be changed by the checkout flow." };
+      }
+      if (updates.paymentStatus !== undefined && !(
+        role === "translator" &&
+        state.orders.find((order) => order.id === id)?.status === "Accepted" &&
+        updates.status === "Awaiting Payment" &&
+        updates.paymentStatus === "Pending"
+      )) {
+        return { ok: false, message: "Payment status can only be changed by the checkout flow." };
+      }
 
       setState((current) => ({
         ...current,
@@ -186,7 +205,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           status: "Pending",
           price: 0,
           paymentStatus: "Not Required",
-          progress: 0,
+          paidAmount: 0,
           appealsUsed: 0,
           revisions: [],
           translatedDocuments: [],
@@ -197,43 +216,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return id;
       },
       updateOrder,
-      updateTranslatorProgress: (id, progress) => {
-        const order = state.orders.find((item) => item.id === id);
-        const validation = validateTranslatorProgressUpdate({
-          role: state.user?.role,
-          userId: state.user?.id,
-          order,
-          progress,
-        });
-        if (!validation.ok) return validation;
-
-        setState((current) => {
-          const currentOrder = current.orders.find((item) => item.id === id);
-          const currentValidation = validateTranslatorProgressUpdate({
-            role: current.user?.role,
-            userId: current.user?.id,
-            order: currentOrder,
-            progress,
-          });
-          if (!currentValidation.ok) return current;
-
-          const updates: Partial<Order> = { progress };
-          return {
-            ...current,
-            orders: current.orders.map((item) =>
-              item.id === id
-                ? { ...item, ...updates, timeline: appendTimeline({ ...item, ...updates }, "Progress updated", `Translation progress is now ${progress}%.`) }
-                : item,
-            ),
-          };
-        });
-        return { ok: true, message: "Translation progress updated." };
-      },
       requestRevision: (orderId, input) => {
         const order = state.orders.find((item) => item.id === orderId);
-        if (!order) return { ok: false, message: "Order not found." };
+        if (state.user?.role !== "client" || !order || order.clientId !== state.user.id) return { ok: false, message: "Only the order's client can request a revision." };
         if (!canRequestRevision(order)) return { ok: false, message: "This order has no revision appeals remaining or is not ready for review." };
-        if (!input.documents.length || !input.reason) return { ok: false, message: "Select at least one document and a reason." };
+        if (!input.documents.length || !input.reason || !input.comments.trim()) return { ok: false, message: "Select documents and a reason, and describe the required changes." };
+        if (input.documents.some((name) => !order.translatedDocuments.some((document) => document.name === name))) return { ok: false, message: "Select only documents included in the current delivery." };
         const revision: Revision = { id: `rev-${Date.now()}`, ...input, date: nowLabel(), status: "Open" };
         const result = updateOrder(
           orderId,
@@ -251,7 +239,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
           orderId,
           {
             status: "Submitted",
-            progress: 100,
             translatedDocuments: documents,
             revisions: order.revisions.map((revision) => ({ ...revision, status: "Resolved" })),
           },
@@ -272,12 +259,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setState((current) => {
           const currentOrder = current.orders.find((item) => item.id === orderId);
           if (current.user?.role !== "admin" || currentOrder?.status !== "Disputed") return current;
-          const refund: Transaction | null = resolution === "refund" && order.price > 0 ? {
+          const refund: Transaction | null = resolution === "refund" && order.paidAmount > 0 ? {
             id: `REF-${Date.now()}`,
             orderId,
             clientId: order.clientId,
             translatorId: order.translatorId,
-            amount: order.price,
+            amount: order.paidAmount,
             method: order.paymentMethod ?? "Bank Transfer",
             status: "Refunded",
             date: nowLabel().slice(0, 10),
@@ -287,25 +274,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
             ...current,
             orders: current.orders.map((item) => item.id === orderId ? {
               ...item,
-              status: resolution === "refund" ? "Cancelled" : "Completed",
+              status: resolution === "refund" ? "Cancelled" : item.paymentStatus === "Paid" ? "Completed" : "Awaiting Final Payment",
               paymentStatus: resolution === "refund" ? "Refunded" : item.paymentStatus,
-              progress: resolution === "refund" ? item.progress : 100,
-              timeline: [...item.timeline, { id: `event-${Date.now()}`, label: resolution === "refund" ? "Refund approved" : "Translation approved by Admin", detail: resolution === "refund" ? "The simulated payment was refunded after Admin review." : "Funds released to the translator after Admin review.", date: nowLabel() }],
+              paidAmount: resolution === "refund" ? 0 : item.paidAmount,
+              timeline: [...item.timeline, { id: `event-${Date.now()}`, label: resolution === "refund" ? "Refund approved" : "Translation approved by Admin", detail: resolution === "refund" ? "The paid amount was refunded after Admin review." : item.paymentStatus === "Paid" ? "The translation was approved by Admin." : "The translation was approved by Admin; the client must pay the remaining balance.", date: nowLabel() }],
             } : item),
             transactions: refund ? [refund, ...current.transactions] : current.transactions,
           };
         });
-        return { ok: true, message: resolution === "refund" ? "Refund approved." : "Order completed and payment released." };
+        return { ok: true, message: resolution === "refund" ? "Refund approved." : order.paymentStatus === "Paid" ? "Order completed." : "Translation approved; the final balance is due." };
       },
       processPayment: (orderId, method, succeeds) => {
         const order = state.orders.find((item) => item.id === orderId);
-        if (!order || order.price <= 0) return false;
+        if (
+          state.user?.role !== "client" ||
+          !order ||
+          order.clientId !== state.user.id ||
+          !["Awaiting Payment", "Awaiting Final Payment"].includes(order.status)
+        ) return false;
+        const amountDue = getPaymentDue(order);
+        if (amountDue <= 0 || order.paidAmount + amountDue > order.price) return false;
         const transaction: Transaction = {
           id: `PAY-${Date.now()}`,
           orderId,
           clientId: order.clientId,
           translatorId: order.translatorId,
-          amount: order.price,
+          amount: amountDue,
           method,
           status: succeeds ? "Completed" : "Failed",
           date: nowLabel().slice(0, 10),
@@ -314,13 +308,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setState((current) => ({
           ...current,
           transactions: [transaction, ...current.transactions],
-          orders: current.orders.map((item) => item.id === orderId ? {
-            ...item,
-            status: succeeds ? "Paid" : "Awaiting Payment",
-            paymentStatus: succeeds ? "Paid" : "Failed",
-            paymentMethod: method,
-            timeline: [...item.timeline, { id: `event-${Date.now()}`, label: succeeds ? "Payment completed" : "Payment failed", detail: succeeds ? `${order.price.toLocaleString("fr-DZ")} DA paid by ${method}.` : `The simulated ${method} payment was declined.`, date: nowLabel() }],
-          } : item),
+          orders: current.orders.map((item) => {
+            if (item.id !== orderId || current.user?.role !== "client" || item.clientId !== current.user.id) return item;
+            const currentDue = getPaymentDue(item);
+            if (!["Awaiting Payment", "Awaiting Final Payment"].includes(item.status) || currentDue !== amountDue) return item;
+            const paidAmount = succeeds ? item.paidAmount + amountDue : item.paidAmount;
+            const fullyPaid = succeeds && paidAmount >= item.price;
+            const finalPayment = fullyPaid && item.status === "Awaiting Final Payment";
+            return {
+              ...item,
+              status: succeeds ? (finalPayment ? "Completed" : "In Progress") : item.status,
+              paymentStatus: succeeds ? (fullyPaid ? "Paid" : "Partially Paid") : item.paymentStatus,
+              paidAmount,
+              paymentMethod: method,
+              timeline: [...item.timeline, { id: `event-${Date.now()}`, label: succeeds ? (finalPayment ? "Final balance paid" : fullyPaid ? "Full quotation paid" : "Deposit paid") : "Payment failed", detail: succeeds ? `${amountDue.toLocaleString("fr-DZ")} DA paid by ${method}.` : `The simulated ${method} payment of ${amountDue.toLocaleString("fr-DZ")} DA was declined.`, date: nowLabel() }],
+            };
+          }),
         }));
         return succeeds;
       },

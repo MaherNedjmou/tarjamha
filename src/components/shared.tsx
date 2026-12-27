@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, BadgeCheck, CheckCircle2, FileText, MapPin, Search, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,7 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
-import { formatDZD } from "@/lib/order-utils";
+import { formatDZD, hasVerifiedOfficialCertification } from "@/lib/order-utils";
 import type { Order, OrderStatus, Translator } from "@/types";
 
 const statusStyles: Record<OrderStatus, string> = {
@@ -24,11 +23,11 @@ const statusStyles: Record<OrderStatus, string> = {
   Accepted: "bg-info-soft text-primary border-primary/15",
   Rejected: "bg-destructive/10 text-destructive border-destructive/15",
   "Awaiting Payment": "bg-violet-soft text-violet border-violet/15",
-  Paid: "bg-primary-soft text-primary border-primary/15",
   "In Progress": "bg-primary-soft text-primary border-primary/15",
   Submitted: "bg-success-soft text-success-foreground border-success/15",
   "Under Review": "bg-info-soft text-primary border-primary/15",
   "Revision Requested": "bg-warning-soft text-warning-foreground border-warning/15",
+  "Awaiting Final Payment": "bg-violet-soft text-violet border-violet/15",
   Completed: "bg-success-soft text-success-foreground border-success/15",
   Cancelled: "bg-muted text-muted-foreground border-border",
   Disputed: "bg-destructive/10 text-destructive border-destructive/15",
@@ -126,15 +125,6 @@ export function ConfirmAction({ trigger, title, description, onConfirm, destruct
   );
 }
 
-export function OrderProgress({ order }: { order: Order }) {
-  return (
-    <div>
-      <div className="mb-2 flex items-center justify-between text-xs"><span className="font-medium text-muted-foreground">Progress</span><span className="font-bold text-foreground">{order.progress}%</span></div>
-      <Progress value={order.progress} className="h-2 bg-secondary [&>div]:bg-primary" />
-    </div>
-  );
-}
-
 export type AdminProfileOrigin = "overview" | "users" | "translators" | "clients" | "verifications" | "orders" | "payouts" | "transactions" | "disputes" | "reports";
 
 export function AdminTranslatorProfileLink({ translatorId, from, q, status, orderId, children, className }: { translatorId: string; from: AdminProfileOrigin; q?: string | undefined; status?: string | undefined; orderId?: string | undefined; children: ReactNode; className?: string }) {
@@ -154,7 +144,7 @@ export function TranslatorCard({ translator, showProfileButton = true, profileRo
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h3 className="truncate text-base font-bold text-foreground">{translator.name}</h3>
-            {translator.verification === "Verified" && <BadgeCheck className="size-4 shrink-0 fill-primary text-primary-foreground" aria-label="Verified translator" />}
+            {hasVerifiedOfficialCertification(translator) && <BadgeCheck className="size-4 shrink-0 fill-primary text-primary-foreground" aria-label="Officially certified translator" />}
           </div>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">{translator.type}</p>
           <div className="mt-2"><Rating value={translator.rating} compact /></div>

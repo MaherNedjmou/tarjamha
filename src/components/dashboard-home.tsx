@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, BadgeCheck, CalendarClock, CheckCircle2, CircleDollarSign, ClipboardList, Clock3, FileText, Hourglass, TrendingUp, Users, WalletCards } from "lucide-react";
 import { DashboardPageHeader } from "@/components/dashboard-layout";
-import { EmptyState, OrderProgress, OrderTable, StatCard, TranslatorCard } from "@/components/shared";
+import { EmptyState, OrderTable, StatCard, TranslatorCard } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/AppContext";
 import { formatDZD, isActiveOrder, splitOrderAmount } from "@/lib/order-utils";
@@ -24,10 +24,12 @@ function ClientHome() {
     );
     for (let index = verified.length - 1; index > 0; index -= 1) {
       const randomIndex = Math.floor(Math.random() * (index + 1));
-      [verified[index], verified[randomIndex]] = [
-        verified[randomIndex],
-        verified[index],
-      ];
+      const current = verified[index];
+      const target = verified[randomIndex];
+      if (current && target) {
+        verified[index] = target;
+        verified[randomIndex] = current;
+      }
     }
     return verified.slice(0, 3);
   }, [translators]);
@@ -60,7 +62,7 @@ function AdminHome() {
 
 function DeadlinePanel({ orders }: { orders: Order[] }) {
   const upcoming = orders.filter((order) => isActiveOrder(order)).slice(0, 4);
-  return <section className="surface-card p-5"><div className="flex items-center gap-2"><CalendarClock className="size-5 text-primary" /><h2 className="text-base font-bold">Upcoming deadlines</h2></div><div className="mt-5 space-y-4">{upcoming.length ? upcoming.map((order) => <Link key={order.id} to="/orders/$orderId" params={{ orderId: order.id }} className="block rounded-xl border p-3 transition hover:border-primary/30 hover:bg-primary-soft/25"><div className="flex items-center justify-between gap-2"><p className="text-xs font-bold text-primary">{order.id}</p><span className="text-[10px] text-muted-foreground">{order.deadline}</span></div><p className="mt-2 truncate text-sm font-semibold">{order.title}</p><div className="mt-3"><OrderProgress order={order} /></div></Link>) : <p className="text-sm text-muted-foreground">No active deadlines.</p>}</div></section>;
+  return <section className="surface-card p-5"><div className="flex items-center gap-2"><CalendarClock className="size-5 text-primary" /><h2 className="text-base font-bold">Upcoming deadlines</h2></div><div className="mt-5 space-y-4">{upcoming.length ? upcoming.map((order) => <Link key={order.id} to="/orders/$orderId" params={{ orderId: order.id }} className="block rounded-xl border p-3 transition hover:border-primary/30 hover:bg-primary-soft/25"><div className="flex items-center justify-between gap-2"><p className="text-xs font-bold text-primary">{order.id}</p><span className="text-[10px] text-muted-foreground">{order.deadline}</span></div><p className="mt-2 truncate text-sm font-semibold">{order.title}</p><p className="mt-2 text-xs font-medium text-muted-foreground">{order.status}</p></Link>) : <p className="text-sm text-muted-foreground">No active deadlines.</p>}</div></section>;
 }
 
 function MiniInfo({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {

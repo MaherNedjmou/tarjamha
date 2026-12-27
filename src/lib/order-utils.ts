@@ -1,10 +1,13 @@
-import type { Order, Role } from "@/types";
+import type { Order, Role, Translator } from "@/types";
 
 export const MAX_REVISION_APPEALS = 2;
-export const MAX_TRANSLATION_PROGRESS = 95;
 
 export function canTranslatorViewClient(status: Order["status"]): boolean {
   return !["Pending", "Rejected", "Cancelled"].includes(status);
+}
+
+export function hasVerifiedOfficialCertification(translator: Pick<Translator, "type" | "verification">): boolean {
+  return translator.type === "Official Certified Translator" && translator.verification === "Verified";
 }
 
 export function validateOrderUpdate({
@@ -21,54 +24,82 @@ export function validateOrderUpdate({
   if (!role || !userId || !order) return { ok: false, message: "Order or account is unavailable." };
   if (role === "client" && order.clientId !== userId) return { ok: false, message: "You can only update your own orders." };
   if (role === "translator" && order.translatorId !== userId) return { ok: false, message: "You can only update orders assigned to you." };
-  if (role === "admin") return { ok: true };
+  if (role === "admin") {
+    if (updates.status === "Completed" && (order.paymentStatus !== "Paid" || order.paidAmount < order.price)) {
+      return { ok: false, message: "The order cannot be completed before the full balance is paid." };
+    }
+    return { ok: true };
+  }
 
   const nextStatus = updates.status;
   if (nextStatus) {
     const allowed = role === "translator"
       ? (order.status === "Pending" && ["Accepted", "Rejected"].includes(nextStatus))
         || (order.status === "Accepted" && nextStatus === "Awaiting Payment")
-        || (order.status === "Paid" && nextStatus === "In Progress")
         || ((order.status === "In Progress" || order.status === "Revision Requested") && nextStatus === "Submitted")
       : (order.status === "Pending" && nextStatus === "Cancelled")
-        || ((order.status === "Submitted" || order.status === "Under Review") && ["Under Review", "Completed", "Revision Requested", "Disputed"].includes(nextStatus));
+        || (order.status === "Awaiting Payment" && nextStatus === "Cancelled")
+        || ((order.status === "Submitted" || order.status === "Under Review") && (
+          ["Under Review", "Awaiting Final Payment", "Revision Requested", "Disputed"].includes(nextStatus) ||
+          (nextStatus === "Completed" && order.paymentStatus === "Paid" && order.paidAmount >= order.price)
+        ));
     if (!allowed) return { ok: false, message: `The ${order.status} to ${nextStatus} transition is not allowed for ${role}s.` };
   }
 
-  if (updates.progress !== undefined) {
-    const validProgressTransition = role === "translator"
-      ? (order.status === "Paid" && nextStatus === "In Progress" && updates.progress === 10)
-        || ((order.status === "In Progress" || order.status === "Revision Requested")
-          && nextStatus === "Submitted"
-          && updates.progress === 100
-          && (updates.translatedDocuments?.length ?? 0) > 0)
-      : (order.status === "Submitted" || order.status === "Under Review")
-        && nextStatus === "Completed"
-        && updates.progress === 100;
-    if (!validProgressTransition) return { ok: false, message: "Progress can only change as part of a valid order-stage transition." };
+  if (updates.price !== undefined && (role !== "translator" || order.status !== "Accepted" || nextStatus !== "Awaiting Payment" || !Number.isSafeInteger(updates.price) || updates.price <= 0)) {
+    return { ok: false, message: "Only the assigned translator can submit a positive quotation for an accepted request." };
+  }
+  if (nextStatus === "Awaiting Payment" && (role !== "translator" || order.status !== "Accepted" || updates.price === undefined)) {
+    return { ok: false, message: "Only the assigned translator can send a quotation after accepting a request." };
+  }
+  if (updates.translatedDocuments !== undefined && (
+    role !== "translator" ||
+    !["In Progress", "Revision Requested"].includes(order.status) ||
+    nextStatus !== "Submitted" ||
+    updates.translatedDocuments.length === 0
+  )) {
+    return { ok: false, message: "Only the assigned translator can submit translated documents while working on the order." };
+  }
+  if (nextStatus === "In Progress") {
+    return { ok: false, message: "Translation work can start only after the deposit is paid." };
+  }
+  if (nextStatus === "Awaiting Final Payment" && (
+    role !== "client" ||
+    order.paidAmount <= 0 ||
+    order.paymentStatus !== "Partially Paid" ||
+    order.translatedDocuments.length === 0
+  )) {
+    return { ok: false, message: "Approve the delivered translation only after the deposit has been paid." };
+  }
+  if (nextStatus === "Revision Requested" && (
+    role !== "client" ||
+    !canRequestRevision(order) ||
+    updates.appealsUsed !== order.appealsUsed + 1 ||
+    (updates.revisions?.length ?? 0) !== order.revisions.length + 1
+  )) {
+    return { ok: false, message: "Revision requests must use an available appeal and include a revision note." };
+  }
+  if (nextStatus === "Disputed" && (
+    role !== "client" ||
+    order.appealsUsed < MAX_REVISION_APPEALS ||
+    !updates.disputeReason?.trim()
+  )) {
+    return { ok: false, message: "An Admin dispute is available only after both revision requests have been used." };
+  }
+  if (nextStatus === "Completed" && (role !== "client" || order.paymentStatus !== "Paid" || order.paidAmount < order.price)) {
+    return { ok: false, message: "The order is completed after the remaining balance is paid." };
   }
   return { ok: true };
 }
 
-export function validateTranslatorProgressUpdate({
-  role,
-  userId,
-  order,
-  progress,
-}: {
-  role: string | undefined;
-  userId: string | undefined;
-  order: Pick<Order, "translatorId" | "status" | "progress"> | undefined;
-  progress: number;
-}): { ok: true } | { ok: false; message: string } {
-  if (role !== "translator" || !userId) return { ok: false, message: "Only the assigned translator can update translation progress." };
-  if (!order || order.translatorId !== userId) return { ok: false, message: "You can only update orders assigned to you." };
-  if (order.status !== "In Progress") return { ok: false, message: "Progress can only be updated while the translation is in progress." };
-  if (!Number.isInteger(progress) || progress < order.progress || progress > MAX_TRANSLATION_PROGRESS) {
-    return { ok: false, message: `Choose a whole-number progress from ${order.progress}% to ${MAX_TRANSLATION_PROGRESS}%.` };
-  }
-  if (progress === order.progress) return { ok: false, message: "Choose a progress higher than the current value." };
-  return { ok: true };
+export function getDepositAmount(total: number): number {
+  return Math.ceil(Math.max(0, total) / 2);
+}
+
+export function getPaymentDue(order: Pick<Order, "status" | "price" | "paidAmount">): number {
+  if (order.status === "Awaiting Payment") return getDepositAmount(order.price);
+  if (order.status === "Awaiting Final Payment") return Math.max(0, order.price - order.paidAmount);
+  return 0;
 }
 
 export function canRequestRevision(order: Pick<Order, "appealsUsed" | "status">): boolean {
@@ -89,13 +120,7 @@ export function formatDZD(amount: number): string {
 }
 
 export function isActiveOrder(order: Pick<Order, "status">): boolean {
-  return ["Accepted", "Awaiting Payment", "Paid", "In Progress", "Submitted", "Under Review", "Revision Requested"].includes(order.status);
-}
-
-export function getOrderProgress(status: Order["status"], current: number): number {
-  if (status === "Completed") return 100;
-  if (status === "Submitted" || status === "Under Review") return 100;
-  return Math.min(100, Math.max(0, current));
+  return ["Accepted", "Awaiting Payment", "In Progress", "Submitted", "Under Review", "Revision Requested", "Awaiting Final Payment"].includes(order.status);
 }
 
 export function downloadMockDocument(name: string, orderId: string) {

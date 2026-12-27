@@ -119,9 +119,6 @@ export function AuthPage({
         <div className="absolute -right-28 -top-28 size-96 rounded-full border-[70px] border-primary/5" />
         <Logo />
         <div className="relative my-auto max-w-md">
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-            <Languages className="size-6" />
-          </span>
           <h1 className="mt-8 font-display text-4xl font-extrabold leading-tight">
             Every great translation starts with the right connection.
           </h1>

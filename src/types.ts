@@ -39,6 +39,7 @@ export interface MockDocument {
 
 export interface Review {
   id: string;
+  orderId?: string;
   author: string;
   rating: number;
   text: string;
@@ -108,6 +109,7 @@ export interface Order {
   title: string;
   documents: MockDocument[];
   translatedDocuments: MockDocument[];
+  review?: Review;
   sourceLanguage: string;
   targetLanguage: string;
   domain: string;

@@ -5,7 +5,6 @@ import {
   Clock3,
   ShieldCheck,
   Sparkles,
-  Star,
   Users,
   WalletCards,
 } from "lucide-react";
@@ -50,7 +49,7 @@ export function LandingPage() {
       </section>
 
       <section className="page-container py-20 lg:py-24">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between"><SectionHeading eyebrow="Trusted professionals" title="Meet our featured translators" description="Experienced, responsive and rated by clients like you." /><Button asChild variant="ghost" className="w-fit text-primary"><Link to="/find-translators">View all translators<ArrowRight /></Link></Button></div>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between"><SectionHeading eyebrow="Trusted professionals" title="Meet our featured translators" description="Explore verified professionals with the language skills and expertise you need." /><Button asChild variant="ghost" className="w-fit text-primary"><Link to="/find-translators">View all translators<ArrowRight /></Link></Button></div>
         <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{featured.map((translator) => <TranslatorCard key={translator.id} translator={translator} showProfileButton={false} />)}</div>
       </section>
 
@@ -70,16 +69,8 @@ export function LandingPage() {
       <section className="page-container py-20 lg:py-24">
         <div className="grid items-center gap-10 lg:grid-cols-[.9fr_1.1fr]">
           <div><SectionHeading eyebrow="For language professionals" title="Your expertise deserves a better platform" description="Build a credible profile, receive relevant requests and manage your translation business in one place." /><Button asChild size="lg" className="mt-8 h-12 rounded-xl"><Link to="/become-translator">Join as a translator<ArrowRight /></Link></Button></div>
-          <div className="grid gap-4 sm:grid-cols-2">{[[Award, "Build your reputation", "A verified professional profile, specialisms and genuine client reviews."], [Users, "Receive relevant work", "Requests matched to your language pairs, domains and availability."], [WalletCards, "Track your earnings", "Clear payment status, commission details and withdrawal history."], [Sparkles, "Work with less admin", "Orders, files, messages and deadlines in one focused workspace."]].map(([Icon, title, text]) => { const BenefitIcon = Icon as typeof Award; return <div key={title as string} className="rounded-xl border bg-background p-5"><BenefitIcon className="size-5 text-primary" /><h3 className="mt-4 text-sm font-bold">{title as string}</h3><p className="mt-2 text-xs leading-5 text-muted-foreground">{text as string}</p></div>; })}</div>
+          <div className="grid gap-4 sm:grid-cols-2">{[[Award, "Build your reputation", "Earn client ratings after delivering completed projects."], [Users, "Receive relevant work", "Requests matched to your language pairs, domains and availability."], [WalletCards, "Track your earnings", "Clear payment status, commission details and withdrawal history."], [Sparkles, "Work with less admin", "Orders, files, messages and deadlines in one focused workspace."]].map(([Icon, title, text]) => { const BenefitIcon = Icon as typeof Award; return <div key={title as string} className="rounded-xl border bg-background p-5"><BenefitIcon className="size-5 text-primary" /><h3 className="mt-4 text-sm font-bold">{title as string}</h3><p className="mt-2 text-xs leading-5 text-muted-foreground">{text as string}</p></div>; })}</div>
         </div>
-      </section>
-
-      <section className="border-y bg-secondary/35 py-20 lg:py-24">
-        <div className="page-container"><SectionHeading align="center" eyebrow="Client stories" title="Trusted when accuracy matters" description="Realistic experiences from teams and individuals across Algeria." /><div className="mt-10 grid gap-5 md:grid-cols-3">{[
-          ["“The legal terminology was flawless, and I always knew exactly where the project stood. It felt like working with an extension of our own team.”", "Amine Benali", "Managing Director, Nexa Conseil", "AB"],
-          ["“Finding a medical translator with the right background used to take days. On Tarjamha, we had a qualified expert and clear quote the same afternoon.”", "Dr. Lina Haddad", "Operations Lead, MedLab", "LH"],
-          ["“Our technical manuals arrived on time, perfectly formatted and consistent across every language. The revision process was exceptionally simple.”", "Yacine Merabet", "Project Manager, Atlas Engineering", "YM"],
-        ].map(([quote, name, role, initials]) => <figure key={name} className="surface-card flex flex-col p-6"><div className="flex gap-1 text-warning">{[1,2,3,4,5].map((star) => <Star key={star} className="size-4 fill-warning" />)}</div><blockquote className="mt-5 flex-1 text-sm leading-7 text-foreground">{quote}</blockquote><figcaption className="mt-6 flex items-center gap-3 border-t pt-5"><span className="flex size-10 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">{initials}</span><div><p className="text-sm font-bold">{name}</p><p className="mt-0.5 text-xs text-muted-foreground">{role}</p></div></figcaption></figure>)}</div></div>
       </section>
 
       <section className="page-container grid gap-10 py-20 lg:grid-cols-[.8fr_1.2fr] lg:py-24">

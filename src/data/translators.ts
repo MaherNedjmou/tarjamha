@@ -8,7 +8,7 @@ const review = (id: string, author: string, text: string, rating = 5): Review =>
   date: "December 2026",
 });
 
-export const initialTranslators: Translator[] = [
+const seededTranslators: Translator[] = [
   {
     id: "t1", firstName: "Sara", lastName: "Bensallem", name: "Sara Bensallem", email: "translator@tarjamha.dz", phone: "+213 555 18 40 72", type: "Freelance Translator", wilaya: "Constantine", city: "Constantine", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=320&h=320&fit=crop&crop=face", languages: [{ source: "Arabic", target: "French" }, { source: "French", target: "Arabic" }, { source: "English", target: "French" }], domains: ["Academic", "General"], experience: 0, rating: 4.9, reviewCount: 127, completedOrders: 184, startingPrice: 1800, verification: "Pending Review", bio: "Freelance translator based in Constantine, specializing in academic and general document translation.", pricePerPage: 1800, pricePerWord: 18, fixedPrice: 12000, customQuote: true, availability: "Available this week", certificates: [{ name: "sara_bensallem_translator_demo_proof.pdf", size: "28 KB", type: "application/pdf", url: "/docs/proofs/sara_bensallem_translator_demo_proof.pdf", demoOnly: true }], reviews: [review("r1", "Amine Benali", "Exceptional document translation and dependable delivery."), review("r2", "Nadia B.", "Clear communication and careful work on our documents.", 5)],
   },
@@ -46,3 +46,10 @@ export const initialTranslators: Translator[] = [
     id: "t12", firstName: "Nabil", lastName: "Ferhat", name: "Nabil Ferhat", email: "nabil.ferhat@tarjamha.dz", phone: "+213 555 44 07 85", type: "Official Certified Translator", wilaya: "Sétif", city: "Sétif", avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=320&h=320&fit=crop&crop=face", languages: [{ source: "French", target: "Arabic" }, { source: "English", target: "Arabic" }], domains: ["Legal", "General", "Academic"], experience: 14, rating: 4.9, reviewCount: 183, completedOrders: 298, startingPrice: 1900, verification: "Verified", bio: "Experienced certified translator for civil status, court, education and corporate documents. Known for reliable turnaround and exact reproduction of official records.", pricePerPage: 1900, pricePerWord: 19, fixedPrice: 13000, customQuote: true, availability: "Next opening: tomorrow", certificates: [{ name: "Certified-translator-card.pdf", size: "970 KB", type: "application/pdf" }], reviews: [review("r13", "Karim Saadi", "Our go-to translator for official records. Consistently excellent.")],
   },
 ];
+
+export const initialTranslators: Translator[] = seededTranslators.map((translator) => ({
+  ...translator,
+  rating: translator.rating,
+  reviewCount: 0,
+  reviews: [],
+}));

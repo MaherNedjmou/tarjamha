@@ -137,7 +137,7 @@ export function OrderProgress({ order }: { order: Order }) {
 
 export type AdminProfileOrigin = "overview" | "users" | "translators" | "clients" | "verifications" | "orders" | "payouts" | "transactions" | "disputes" | "reports";
 
-export function AdminTranslatorProfileLink({ translatorId, from, q, status, orderId, children, className }: { translatorId: string; from: AdminProfileOrigin; q?: string; status?: string; orderId?: string; children: ReactNode; className?: string }) {
+export function AdminTranslatorProfileLink({ translatorId, from, q, status, orderId, children, className }: { translatorId: string; from: AdminProfileOrigin; q?: string | undefined; status?: string | undefined; orderId?: string | undefined; children: ReactNode; className?: string }) {
   return <Link
     to="/dashboard/admin/translators/$translatorId"
     params={{ translatorId }}
@@ -157,7 +157,7 @@ export function TranslatorCard({ translator, showProfileButton = true, profileRo
             {translator.verification === "Verified" && <BadgeCheck className="size-4 shrink-0 fill-primary text-primary-foreground" aria-label="Verified translator" />}
           </div>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">{translator.type}</p>
-          <div className="mt-2"><Rating value={translator.rating} count={translator.reviewCount} compact /></div>
+          <div className="mt-2"><Rating value={translator.rating} compact /></div>
         </div>
       </div>
       <div className="mt-5 flex flex-wrap gap-2">

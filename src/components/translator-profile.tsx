@@ -51,7 +51,9 @@ export function TranslatorProfilePage({
       ? <Link to="/orders/$orderId" params={{ orderId: adminOrderId }}><ArrowLeft />Back to order</Link>
       : adminReturnSection === "overview"
         ? <Link to="/dashboard"><ArrowLeft />Back to overview</Link>
-        : <Link to="/dashboard/$section" params={{ section: adminReturnSection }} search={adminReturnSearch}><ArrowLeft />Back to {adminReturnSection}</Link>
+        : adminReturnSearch
+          ? <Link to="/dashboard/$section" params={{ section: adminReturnSection }} search={adminReturnSearch}><ArrowLeft />Back to {adminReturnSection}</Link>
+          : <Link to="/dashboard/$section" params={{ section: adminReturnSection }}><ArrowLeft />Back to {adminReturnSection}</Link>
   ) : (
     <Link to="/find-translators"><ArrowLeft />Back to translators</Link>
   );
@@ -87,21 +89,15 @@ export function TranslatorProfilePage({
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">{translator.type}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-                  <Rating value={translator.rating} count={translator.reviewCount} />
+                  <Rating value={translator.rating} />
                   <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="size-4" />{translator.city}, {translator.wilaya}</span>
-                </div>
-                <div className="mt-5 flex flex-wrap gap-2">
-                  <StatusBadge status={translator.verification} />
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-success-foreground">
-                    <span className="size-1.5 rounded-full bg-success" />{translator.availability}
-                  </span>
                 </div>
               </div>
             </div>
             <div className="mt-7 grid grid-cols-3 divide-x rounded-xl border bg-secondary/40 py-5 text-center">
               <div><p className="font-display text-xl font-extrabold">{translator.experience} years</p><p className="mt-1 text-xs text-muted-foreground">Experience</p></div>
               <div><p className="font-display text-xl font-extrabold">{translator.completedOrders}</p><p className="mt-1 text-xs text-muted-foreground">Orders completed</p></div>
-              <div><p className="font-display text-xl font-extrabold">{translator.reviewCount}</p><p className="mt-1 text-xs text-muted-foreground">Client reviews</p></div>
+              <div><p className="font-display text-xl font-extrabold">{translator.reviewCount}</p><p className="mt-1 text-xs text-muted-foreground">Ratings</p></div>
             </div>
           </section>
           <section className="surface-card mt-6 p-6 sm:p-8">
@@ -121,14 +117,6 @@ export function TranslatorProfilePage({
             </div>
           </section>
           <section className="surface-card mt-6 p-6 sm:p-8">
-            <h2 className="text-lg font-bold">Personal details</h2>
-            <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-              <p className="flex min-w-0 items-center gap-2 text-muted-foreground"><Mail className="size-4 shrink-0 text-primary" /><span className="truncate">{translator.email}</span></p>
-              <p className="flex items-center gap-2 text-muted-foreground"><Phone className="size-4 shrink-0 text-primary" />{translator.phone}</p>
-              <p className="flex items-center gap-2 text-muted-foreground"><MapPin className="size-4 shrink-0 text-primary" />{translator.city}, {translator.wilaya}</p>
-            </div>
-          </section>
-          <section className="surface-card mt-6 p-6 sm:p-8">
             <h2 className="flex items-center gap-2 text-lg font-bold"><FileText className="size-5 text-primary" />Certifications</h2>
             {translator.certificates.length ? (
               <ul className="mt-4 space-y-3">
@@ -140,15 +128,6 @@ export function TranslatorProfilePage({
                 ))}
               </ul>
             ) : <p className="mt-3 text-sm text-muted-foreground">No certifications are listed.</p>}
-          </section>
-          <section className="surface-card mt-6 p-6 sm:p-8">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div><h2 className="text-lg font-bold">Client reviews</h2><p className="mt-1 text-xs text-muted-foreground">Feedback from completed translation orders</p></div>
-              <Rating value={translator.rating} />
-            </div>
-            <div className="mt-6 space-y-5">
-              {translator.reviews.map((review) => <article key={review.id} className="border-b pb-5 last:border-0 last:pb-0"><div className="flex items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">{review.author.split(" ").map((part) => part[0]).join("")}</span><div><p className="text-sm font-semibold">{review.author}</p><p className="mt-0.5 text-xs text-muted-foreground">{review.date}</p></div></div><Rating value={review.rating} compact /></div><p className="mt-3 text-sm leading-6 text-muted-foreground">“{review.text}”</p></article>)}
-            </div>
           </section>
         </main>
         <aside className="surface-card p-6 lg:sticky lg:top-24">

@@ -15,6 +15,7 @@ import type {
   PaymentMethod,
   PayoutRequest,
   Revision,
+  Review,
   Role,
   Transaction,
   Translator,
@@ -57,6 +58,7 @@ interface AppContextValue extends AppState {
   updateClient: (id: string, updates: Partial<Client>) => void;
   submitVerification: (id: string, documents: MockDocument[]) => { ok: boolean; message: string };
   reviewVerification: (id: string, status: Extract<VerificationStatus, "Verified" | "Rejected">, note?: string) => { ok: boolean; message: string };
+  submitReview: (orderId: string, rating: number, text: string) => { ok: boolean; message: string };
   sendMessage: (conversationId: string, text: string, attachment?: MockDocument) => void;
   markConversationRead: (conversationId: string) => void;
   requestPayout: (amount: number, method: PayoutRequest["method"]) => void;
@@ -103,7 +105,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
             sampleTranslationOrder && !parsed.orders.some((order) => order.id === sampleTranslationOrder.id)
               ? [...restoredOrders, sampleTranslationOrder]
               : restoredOrders;
-          setState({ ...freshState(), ...parsed, orders });
+          const translators = parsed.translators.map((translator) => {
+            const reviews = (translator.reviews ?? []).filter((review) =>
+              review.orderId &&
+              orders.some((order) =>
+                order.id === review.orderId &&
+                order.translatorId === translator.id &&
+                order.status === "Completed" &&
+                order.translatedDocuments.length > 0,
+              ),
+            );
+            const mockRating = initialTranslators.find((item) => item.id === translator.id)?.rating ?? 0;
+            return {
+              ...translator,
+              reviews,
+              reviewCount: reviews.length,
+              rating: reviews.length
+                ? Math.round((reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length) * 10) / 10
+                : mockRating,
+            };
+          });
+          setState({ ...freshState(), ...parsed, orders, translators });
         }
       }
     } catch {
@@ -331,6 +353,48 @@ export function AppProvider({ children }: { children: ReactNode }) {
           };
         });
         return { ok: true, message: status === "Verified" ? "Translator verified." : "Verification rejected." };
+      },
+      submitReview: (orderId, rating, text) => {
+        const order = state.orders.find((item) => item.id === orderId);
+        if (state.user?.role !== "client" || !order || order.clientId !== state.user.id) {
+          return { ok: false, message: "Only the order's client can review this translation." };
+        }
+        if (order.status !== "Completed" || order.translatedDocuments.length === 0) {
+          return { ok: false, message: "You can review a translator after the completed order's translated documents are available." };
+        }
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+          return { ok: false, message: "Choose a rating from 1 to 5 stars." };
+        }
+        const translator = state.translators.find((item) => item.id === order.translatorId);
+        if (!translator) return { ok: false, message: "Translator not found." };
+        if (translator.reviews.some((review) => review.orderId === orderId)) {
+          return { ok: false, message: "This order has already been reviewed." };
+        }
+        const review: Review = {
+          id: `review-${Date.now()}`,
+          orderId,
+          author: state.user.name,
+          rating,
+          text: text.trim(),
+          date: nowLabel(),
+        };
+        setState((current) => ({
+          ...current,
+          orders: current.orders.map((item) =>
+            item.id === orderId ? { ...item, review } : item,
+          ),
+          translators: current.translators.map((item) => {
+            if (item.id !== order.translatorId) return item;
+            const reviews = [review, ...item.reviews];
+            return {
+              ...item,
+              reviews,
+              reviewCount: reviews.length,
+              rating: Math.round((reviews.reduce((sum, itemReview) => sum + itemReview.rating, 0) / reviews.length) * 10) / 10,
+            };
+          }),
+        }));
+        return { ok: true, message: "Your review has been submitted." };
       },
       sendMessage: (conversationId, text, attachment) => {
         if (!text.trim() && !attachment) return;

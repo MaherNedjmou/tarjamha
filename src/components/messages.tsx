@@ -7,7 +7,7 @@ import { EmptyState, TranslatorAvatar } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/context/AppContext";
-import { downloadMockDocument } from "@/lib/order-utils";
+import { canTranslatorViewClient, downloadMockDocument } from "@/lib/order-utils";
 import { cn } from "@/lib/utils";
 import type { MockDocument } from "@/types";
 
@@ -24,10 +24,13 @@ export function MessagesPage() {
     if (role === "client" && conversation.clientId !== userId) return false;
     if (role === "translator" && conversation.translatorId !== userId) return false;
     if (search.order && conversation.orderId !== search.order) return false;
-    const other = role === "client" ? translators.find((translator) => translator.id === conversation.translatorId)?.name : clients.find((client) => client.id === conversation.clientId)?.name;
+    const order = orders.find((item) => item.id === conversation.orderId);
+    const other = role === "translator" && order && !canTranslatorViewClient(order.status)
+      ? "Anonymous client"
+      : role === "client" ? translators.find((translator) => translator.id === conversation.translatorId)?.name : clients.find((client) => client.id === conversation.clientId)?.name;
     if (search.q && !`${other ?? ""} ${conversation.orderId}`.toLowerCase().includes(search.q.toLowerCase())) return false;
     return true;
-  }), [conversations, role, userId, search.order, search.q, translators, clients]);
+  }), [conversations, orders, role, userId, search.order, search.q, translators, clients]);
   const selected = visible.find((conversation) => conversation.id === search.conversation) ?? visible[0];
 
   useEffect(() => {
@@ -46,14 +49,18 @@ export function MessagesPage() {
   return <><DashboardPageHeader title="Messages" description="Order-specific conversations keep every question and file in context." /><div className="surface-card flex h-[calc(100vh-13rem)] min-h-[35rem] overflow-hidden">
     <aside className={cn("w-full shrink-0 flex-col border-r md:flex md:w-80", mobileChat ? "hidden" : "flex")}><div className="border-b p-4"><div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={search.q ?? ""} onChange={(event) => updateSearch({ q: event.target.value })} placeholder="Search conversations…" className="h-10 rounded-lg border-0 bg-secondary pl-9 shadow-none" aria-label="Search conversations" /></div></div><div className="flex-1 overflow-y-auto">{visible.length ? visible.map((conversation) => {
       const order = orders.find((item) => item.id === conversation.orderId);
-      const otherName = role === "client" ? translators.find((translator) => translator.id === conversation.translatorId)?.name : clients.find((client) => client.id === conversation.clientId)?.name;
+      const otherName = role === "translator" && order && !canTranslatorViewClient(order.status)
+        ? "Anonymous client"
+        : role === "client" ? translators.find((translator) => translator.id === conversation.translatorId)?.name : clients.find((client) => client.id === conversation.clientId)?.name;
       const last = conversation.messages[conversation.messages.length - 1];
       const unread = conversation.messages.filter((message) => message.senderId !== userId && !message.readBy.includes(userId)).length;
       return <button key={conversation.id} onClick={() => selectConversation(conversation.id)} className={cn("flex w-full gap-3 border-b p-4 text-left transition hover:bg-secondary/60", selected?.id === conversation.id && "bg-primary-soft/65")}><span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">{otherName?.split(" ").map((part) => part[0]).join("").slice(0, 2) ?? "TR"}</span><span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-bold">{otherName ?? "Platform user"}</span>{unread > 0 && <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">{unread}</span>}</span><span className="mt-0.5 block text-[10px] font-medium text-primary">{conversation.orderId} · {order?.title ?? "Translation order"}</span><span className="mt-1.5 block truncate text-xs text-muted-foreground">{last?.text || last?.attachment?.name || "No messages yet"}</span></span></button>;
     }) : <div className="p-6 text-center"><MessageSquareText className="mx-auto size-6 text-muted-foreground" /><p className="mt-3 text-sm font-semibold">No conversations found</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Try another search or open a different order.</p></div>}</div></aside>
     <section className={cn("min-w-0 flex-1 flex-col md:flex", mobileChat ? "flex" : "hidden")}>{selected ? (() => {
       const order = orders.find((item) => item.id === selected.orderId);
-      const otherName = role === "client" ? translators.find((translator) => translator.id === selected.translatorId)?.name : clients.find((client) => client.id === selected.clientId)?.name;
+      const otherName = role === "translator" && order && !canTranslatorViewClient(order.status)
+        ? "Anonymous client"
+        : role === "client" ? translators.find((translator) => translator.id === selected.translatorId)?.name : clients.find((client) => client.id === selected.clientId)?.name;
       const otherTranslator = translators.find((translator) => translator.id === selected.translatorId);
       return <><div className="flex h-[4.5rem] items-center gap-3 border-b px-4"><Button variant="ghost" size="icon-sm" className="md:hidden" onClick={() => setMobileChat(false)} aria-label="Back to conversations"><ArrowLeft /></Button>{otherTranslator && role === "client" ? <TranslatorAvatar translator={otherTranslator} size="sm" /> : <span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">{otherName?.split(" ").map((part) => part[0]).join("").slice(0, 2)}</span>}<div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{otherName}</p><p className="mt-0.5 truncate text-[11px] text-muted-foreground">{selected.orderId} · {order?.title}</p></div><Button asChild variant="outline" size="sm" className="hidden rounded-lg sm:inline-flex"><Link to="/orders/$orderId" params={{ orderId: selected.orderId }}>View order</Link></Button></div><div className="flex-1 space-y-5 overflow-y-auto bg-secondary/25 p-4 sm:p-6">{selected.messages.length ? selected.messages.map((message) => {
         const own = message.senderId === userId;

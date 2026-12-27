@@ -18,6 +18,7 @@ import {
   MessageSquareText,
   RotateCcw,
   Send,
+  Star,
   UploadCloud,
   UserRound,
   XCircle,
@@ -34,8 +35,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/context/AppContext";
 import { REVISION_REASONS } from "@/data/constants";
-import { canRequestRevision, downloadMockDocument, formatDZD, MAX_REVISION_APPEALS, MAX_TRANSLATION_PROGRESS, splitOrderAmount } from "@/lib/order-utils";
-import type { MockDocument, Order } from "@/types";
+import { canRequestRevision, canTranslatorViewClient, downloadMockDocument, formatDZD, MAX_REVISION_APPEALS, MAX_TRANSLATION_PROGRESS, splitOrderAmount } from "@/lib/order-utils";
+import type { Client, MockDocument, Order, Review } from "@/types";
 import { CHAT_ENABLED } from "@/lib/features";
 
 export function OrderDetailsPage({ orderId }: { orderId: string }) {
@@ -65,11 +66,36 @@ export function OrderDetailsPage({ orderId }: { orderId: string }) {
       <section className="surface-card p-5 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base font-bold">Order timeline</h2>{role === "translator" && user?.id === order.translatorId && order.status === "In Progress" && order.progress < MAX_TRANSLATION_PROGRESS && <ProgressUpdater key={`${order.id}-${order.progress}`} order={order} onSave={(progress) => { const result = updateTranslatorProgress(order.id, progress); if (!result.ok) return toast.error(result.message); toast.success(result.message); }} />}</div><div className="mt-6 space-y-0">{[...order.timeline].reverse().map((event, index) => <div key={event.id} className="relative flex gap-4 pb-6 last:pb-0">{index !== order.timeline.length - 1 && <span className="absolute bottom-0 left-[7px] top-4 w-px bg-border" />}<span className={`relative mt-1.5 size-[15px] shrink-0 rounded-full border-4 border-background ${index === 0 ? "bg-primary ring-2 ring-primary/20" : "bg-border"}`} /><div><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><p className="text-sm font-semibold">{event.label}</p><span className="text-[11px] text-muted-foreground">{event.date}</span></div><p className="mt-1 text-xs leading-5 text-muted-foreground">{event.detail}</p></div></div>)}</div></section>
     </div><aside className="space-y-5 xl:sticky xl:top-24">
       {translator && <section className="surface-card p-5"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Translator</p><div className="mt-4 flex items-center gap-3"><TranslatorAvatar translator={translator} size="md" /><div className="min-w-0"><div className="flex items-center gap-1.5">{role === "translator" ? <span className="truncate text-sm font-bold">{translator.name}</span> : role === "client" ? <Link to="/dashboard/client/translators/$translatorId" params={{ translatorId: translator.id }} search={{ orderId: order.id }} className="truncate text-sm font-bold hover:text-primary">{translator.name}</Link> : <AdminTranslatorProfileLink translatorId={translator.id} from="orders" orderId={order.id} className="truncate text-sm font-bold hover:text-primary">{translator.name}</AdminTranslatorProfileLink>}{translator.verification === "Verified" && <BadgeCheck className="size-4 shrink-0 text-primary" />}</div><p className="mt-1 truncate text-xs text-muted-foreground">{translator.type}</p></div></div>{role !== "translator" && <Button asChild variant="outline" size="sm" className="mt-4 w-full rounded-lg">{role === "client" ? <Link to="/dashboard/client/translators/$translatorId" params={{ translatorId: translator.id }} search={{ orderId: order.id }}>View profile<ArrowRight /></Link> : <AdminTranslatorProfileLink translatorId={translator.id} from="orders" orderId={order.id}>View profile<ArrowRight /></AdminTranslatorProfileLink>}</Button>}</section>}
-      <section className="surface-card p-5"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Client</p><div className="mt-4 flex items-center gap-3"><span className="flex size-11 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">{client?.name.split(" ").map((part) => part[0]).join("").slice(0, 2) ?? "CL"}</span><div><p className="text-sm font-bold">{client?.name ?? "Unknown client"}</p><p className="mt-1 text-xs text-muted-foreground">{client?.company}</p></div></div><div className="mt-4 border-t pt-4 text-xs text-muted-foreground"><p>{client?.email}</p><p className="mt-2">{client?.wilaya}, Algeria</p></div></section>
+      {client && <ClientDetails client={client} anonymous={role === "translator" && !canTranslatorViewClient(order.status)} />}
       {order.price > 0 && <section className="surface-card p-5"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Financial breakdown</p><div className="mt-4 space-y-3 text-sm"><div className="flex justify-between"><span className="text-muted-foreground">Order total</span><span className="font-semibold">{formatDZD(order.price)}</span></div><div className="flex justify-between"><span className="text-muted-foreground">Platform fee ({commissionRate}%)</span><span>{formatDZD(amounts.commission)}</span></div><div className="flex justify-between border-t pt-3"><span className="text-muted-foreground">Translator net</span><span className="font-bold text-success-foreground">{formatDZD(amounts.translatorNet)}</span></div></div><p className="mt-4 text-[11px] leading-5 text-muted-foreground">The platform fee and translator net are calculated from the platform commission rate.</p></section>}
       {order.disputeReason && <section className="rounded-xl border border-destructive/20 bg-destructive/10 p-4"><div className="flex gap-3"><AlertTriangle className="size-5 shrink-0 text-destructive" /><div><p className="text-sm font-bold text-destructive">Dispute under review</p><p className="mt-2 text-xs leading-5 text-muted-foreground">{order.disputeReason}</p></div></div></section>}
     </aside></div>
+    {role === "client" && user?.id === order.clientId && order.status === "Completed" && order.translatedDocuments.length > 0 && <ClientReview order={order} review={translator?.reviews.find((item) => item.orderId === order.id)} />}
   </main></div>;
+}
+
+function ClientDetails({ client, anonymous }: { client: Client; anonymous: boolean }) {
+  return <section className="surface-card p-5"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{anonymous ? "Anonymous client" : "Client"}</p><div className="mt-4 flex items-center gap-3"><span className="flex size-11 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">{anonymous ? "AC" : client.name.split(" ").map((part) => part[0]).join("").slice(0, 2)}</span><div><p className="text-sm font-bold">{anonymous ? "Identity hidden" : client.name}</p>{!anonymous && <p className="mt-1 text-xs text-muted-foreground">{client.company}</p>}</div></div>{anonymous ? <p className="mt-4 border-t pt-4 text-xs text-muted-foreground">Client details are shared after you accept the request.</p> : <div className="mt-4 border-t pt-4 text-xs text-muted-foreground"><p>{client.email}</p><p className="mt-2">{client.wilaya}, Algeria</p></div>}</section>;
+}
+
+function ClientReview({ order, review }: { order: Order; review?: Review }) {
+  const { submitReview } = useApp();
+  const [rating, setRating] = useState(0);
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+
+  if (review) {
+    return <section className="surface-card mt-6 p-5 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base font-bold">Your translator rating</h2><span className="flex items-center gap-1 text-sm font-semibold"><Star className="size-4 fill-warning text-warning" />{review.rating} / 5</span></div>{review.text && <p className="mt-3 text-sm leading-6 text-muted-foreground">{review.text}</p>}</section>;
+  }
+
+  const sendReview = () => {
+    const result = submitReview(order.id, rating, text);
+    if (!result.ok) return setError(result.message);
+    setError("");
+    toast.success(result.message);
+  };
+
+  return <section className="surface-card mt-6 p-5 sm:p-6"><h2 className="text-base font-bold">Rate your translator</h2><p className="mt-1 text-xs text-muted-foreground">Your review is available now that the completed translation has been delivered.</p><div className="mt-4 flex gap-1" role="group" aria-label="Translator rating">{[1, 2, 3, 4, 5].map((value) => <Button key={value} type="button" variant="ghost" size="icon-sm" aria-label={`Rate ${value} stars`} aria-pressed={rating === value} onClick={() => setRating(value)}><Star className={value <= rating ? "fill-warning text-warning" : "text-muted-foreground"} /></Button>)}</div><Label htmlFor={`review-${order.id}`} className="field-label mt-4">Comment (optional)</Label><Textarea id={`review-${order.id}`} value={text} onChange={(event) => setText(event.target.value)} placeholder="Share a few words about your experience…" className="min-h-20" />{error && <p role="alert" className="mt-3 text-xs text-destructive">{error}</p>}<Button className="mt-4" onClick={sendReview} disabled={rating === 0}>Submit rating</Button></section>;
 }
 
 function OrderActions({ order, role, onSimpleUpdate, onOpenDispute, onResolveDispute }: { order: Order; role: "client" | "translator" | "admin"; onSimpleUpdate: (status: Order["status"], label: string, detail: string, progress?: number) => void; onOpenDispute: (reason: string) => void; onResolveDispute: (resolution: "release" | "refund") => void }) {

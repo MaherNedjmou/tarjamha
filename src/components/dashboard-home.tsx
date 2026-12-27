@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, BadgeCheck, CalendarClock, CheckCircle2, CircleDollarSign, ClipboardList, Clock3, FileText, Hourglass, TrendingUp, Users, WalletCards } from "lucide-react";
 import { DashboardPageHeader } from "@/components/dashboard-layout";
@@ -17,10 +18,23 @@ export function DashboardHome() {
 
 function ClientHome() {
   const { user, orders, translators } = useApp();
+  const recommendedTranslators = useMemo(() => {
+    const verified = translators.filter(
+      (translator) => translator.verification === "Verified",
+    );
+    for (let index = verified.length - 1; index > 0; index -= 1) {
+      const randomIndex = Math.floor(Math.random() * (index + 1));
+      [verified[index], verified[randomIndex]] = [
+        verified[randomIndex],
+        verified[index],
+      ];
+    }
+    return verified.slice(0, 3);
+  }, [translators]);
   const clientId = user?.id ?? "c1";
   const own = orders.filter((order) => order.clientId === clientId);
   const firstName = user?.name.split(" ")[0] ?? "Amine";
-  return <><DashboardPageHeader title={`Good morning, ${firstName}`} description="Here's what's happening with your translation projects." action={<Button asChild className="rounded-lg"><Link to="/dashboard/$section" params={{ section: "find" }}>Find a translator<ArrowRight /></Link></Button>} /><div className="grid grid-cols-2 gap-4 xl:grid-cols-4"><StatCard label="Total Orders" value={own.length} icon={<ClipboardList className="size-5" />} detail="All translation requests" /><StatCard label="Active Orders" value={own.filter(isActiveOrder).length} icon={<Clock3 className="size-5" />} detail="Currently moving forward" tone="violet" /><StatCard label="Completed" value={own.filter((order) => order.status === "Completed").length} icon={<CheckCircle2 className="size-5" />} detail="Accepted deliveries" tone="green" /><StatCard label="Pending" value={own.filter((order) => order.status === "Pending").length} icon={<Hourglass className="size-5" />} detail="Awaiting translator review" tone="amber" /></div><div className="mt-7 grid items-start gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(18rem,.5fr)]"><section><div className="mb-4 flex items-center justify-between"><h2 className="text-base font-bold">Recent orders</h2><Button asChild variant="ghost" size="sm" className="text-primary"><Link to="/dashboard/$section" params={{ section: "orders" }}>View all<ArrowRight /></Link></Button></div><OrderTable orders={own.slice(0, 5)} /></section><DeadlinePanel orders={own} /></div><section className="mt-8"><div className="mb-4 flex items-center justify-between"><div><h2 className="text-base font-bold">Recommended translators</h2><p className="mt-1 text-xs text-muted-foreground">Highly rated experts for your next project</p></div><Button asChild variant="ghost" size="sm" className="text-primary"><Link to="/dashboard/$section" params={{ section: "find" }}>Explore all<ArrowRight /></Link></Button></div><div className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">{translators.filter((translator) => translator.verification === "Verified").slice(0, 3).map((translator) => <TranslatorCard key={translator.id} translator={translator} profileRoute="client" />)}</div></section></>;
+  return <><DashboardPageHeader title={`Good morning, ${firstName}`} description="Here's what's happening with your translation projects." action={<Button asChild className="rounded-lg"><Link to="/dashboard/$section" params={{ section: "find" }}>Find a translator<ArrowRight /></Link></Button>} /><div className="grid grid-cols-2 gap-4 xl:grid-cols-4"><StatCard label="Total Orders" value={own.length} icon={<ClipboardList className="size-5" />} detail="All translation requests" /><StatCard label="Active Orders" value={own.filter(isActiveOrder).length} icon={<Clock3 className="size-5" />} detail="Currently moving forward" tone="violet" /><StatCard label="Completed" value={own.filter((order) => order.status === "Completed").length} icon={<CheckCircle2 className="size-5" />} detail="Accepted deliveries" tone="green" /><StatCard label="Pending" value={own.filter((order) => order.status === "Pending").length} icon={<Hourglass className="size-5" />} detail="Awaiting translator review" tone="amber" /></div><div className="mt-7 grid items-start gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(18rem,.5fr)]"><section><div className="mb-4 flex items-center justify-between"><h2 className="text-base font-bold">Recent orders</h2><Button asChild variant="ghost" size="sm" className="text-primary"><Link to="/dashboard/$section" params={{ section: "orders" }}>View all<ArrowRight /></Link></Button></div><OrderTable orders={own.slice(0, 5)} /></section><DeadlinePanel orders={own} /></div><section className="mt-8"><div className="mb-4 flex items-center justify-between"><div><h2 className="text-base font-bold">Recommended translators</h2><p className="mt-1 text-xs text-muted-foreground">Highly rated experts for your next project</p></div><Button asChild variant="ghost" size="sm" className="text-primary"><Link to="/dashboard/$section" params={{ section: "find" }}>Explore all<ArrowRight /></Link></Button></div><div className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">{recommendedTranslators.map((translator) => <TranslatorCard key={translator.id} translator={translator} profileRoute="client" />)}</div></section></>;
 }
 
 function TranslatorHome() {

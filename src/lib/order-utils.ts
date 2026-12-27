@@ -3,6 +3,10 @@ import type { Order, Role } from "@/types";
 export const MAX_REVISION_APPEALS = 2;
 export const MAX_TRANSLATION_PROGRESS = 95;
 
+export function canTranslatorViewClient(status: Order["status"]): boolean {
+  return !["Pending", "Rejected", "Cancelled"].includes(status);
+}
+
 export function validateOrderUpdate({
   role,
   userId,

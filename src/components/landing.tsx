@@ -48,11 +48,6 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="page-container py-20 lg:py-24">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between"><SectionHeading eyebrow="Trusted professionals" title="Meet our featured translators" description="Explore verified professionals with the language skills and expertise you need." /><Button asChild variant="ghost" className="w-fit text-primary"><Link to="/find-translators">View all translators<ArrowRight /></Link></Button></div>
-        <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{featured.map((translator) => <TranslatorCard key={translator.id} translator={translator} showProfileButton={false} />)}</div>
-      </section>
-
       <section className="border-y bg-primary-soft/45 py-20 lg:py-24">
         <div className="page-container grid items-center gap-12 lg:grid-cols-2">
           <div className="relative"><img src={whyImage} alt="Illustration of a translator working on a laptop" className="mx-auto w-full max-w-lg" /></div>

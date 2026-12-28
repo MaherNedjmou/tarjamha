@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/AppContext";
@@ -17,20 +17,37 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-md">
-        <div className="page-container flex h-[4.5rem] items-center justify-between gap-5">
+        <div className="page-container flex h-18 items-center justify-between gap-5">
           <Logo />
           <nav className="hidden items-center gap-6 lg:flex" aria-label="Main navigation">
             {links.map((link) => <Link key={link.to} to={link.to} className="text-[13px] font-medium text-muted-foreground transition-colors hover:text-primary" activeProps={{ className: "text-primary" }}>{link.label}</Link>)}
           </nav>
           <div className="hidden items-center gap-2 sm:flex">
-            <Button asChild variant={user ? "default" : "ghost"} className="rounded-lg"><Link to="/login">Login</Link></Button>
-            {!user && <Button asChild className="rounded-lg px-5"><Link to="/register">Get started<ArrowRight /></Link></Button>}
+            <Button asChild variant="ghost" className="rounded-lg"><Link to="/login">Login</Link></Button>
+            <Button asChild className="rounded-lg px-5"><Link to="/register">Get started<ArrowRight /></Link></Button>
           </div>
           <Button variant="ghost" size="icon" className="sm:hidden" onClick={() => setOpen(!open)} aria-label={open ? "Close navigation" : "Open navigation"}>{open ? <X /> : <Menu />}</Button>
         </div>
-        {open && <div className="border-t bg-background px-5 py-5 sm:hidden"><nav className="flex flex-col gap-1">{links.map((link) => <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-accent">{link.label}</Link>)}<Button asChild variant="outline" className="mt-3 rounded-lg"><Link to="/login" onClick={() => setOpen(false)}>Login</Link></Button>{!user && <Button asChild className="rounded-lg"><Link to="/register" onClick={() => setOpen(false)}>Get started<ArrowRight /></Link></Button>}</nav></div>}
+        {open && <div className="border-t bg-background px-5 py-5 sm:hidden">
+          <nav className="flex flex-col gap-1">
+            {links.map((link) => <Link key={link.to} to={link.to} 
+              onClick={() => setOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-accent">{link.label}
+            </Link>)}
+            <Button asChild variant="outline" className="mt-3 rounded-lg">
+              <Link to="/login" onClick={() => setOpen(false)}>Login</Link>
+            </Button>
+            {!user && 
+              <Button asChild className="rounded-lg">
+                <Link to="/register" onClick={() => setOpen(false)}>
+                  Get started<ArrowRight />
+                </Link>
+              </Button>}
+          </nav>
+        </div>}
       </header>
+
       <main>{children}</main>
+      
       <footer className="border-t bg-secondary/35">
         <div className="page-container flex flex-col gap-10 py-10 sm:flex-row sm:justify-between">
           <div><Logo /><p className="mt-4 max-w-xs text-sm leading-6 text-muted-foreground">Professional translation, built on trust. Connect with verified language experts across Algeria and beyond.</p></div>

@@ -107,7 +107,37 @@ export function DashboardLayout() {
       <div className="border-t p-3"><button onClick={doLogout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"><LogOut className="size-[18px]" />Log out</button><div className="mt-3 rounded-xl bg-primary-soft/60 p-3"><p className="text-xs font-semibold text-primary">Frontend prototype</p><p className="mt-1 text-[10px] leading-4 text-muted-foreground">Changes are saved locally in this browser.</p></div></div>
     </aside>
     <div className="lg:pl-64">
-      <header className="sticky top-0 z-30 flex h-[4.5rem] items-center gap-3 border-b bg-background/95 px-4 backdrop-blur-md sm:px-6 lg:px-8"><Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open dashboard menu"><Menu /></Button><div className="hidden min-w-0 md:block"><p className="truncate text-sm font-bold">{pageTitle ?? activeItem?.label ?? "Dashboard"}</p><p className="mt-0.5 text-[11px] text-muted-foreground">Tarjamha / {activeUser.role}</p></div><form onSubmit={search} className="relative ml-auto hidden w-full max-w-sm sm:block"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search translators…" className="h-9 rounded-lg border-0 bg-secondary pl-9 text-xs shadow-none" aria-label="Search translators from dashboard" /></form>{CHAT_ENABLED && <Button asChild variant="ghost" size="icon" className="relative ml-auto sm:ml-0" aria-label={`Messages, ${unread} unread`}><Link to="/dashboard/$section" params={{ section: "messages" }}><Bell /><span className="sr-only">Messages</span>{unread > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive ring-2 ring-background" />}</Link></Button>}<DropdownMenu><DropdownMenuTrigger asChild><button className="flex items-center gap-2 rounded-lg p-1.5 text-left hover:bg-secondary"><span className="flex size-8 items-center justify-center rounded-lg bg-primary-soft text-xs font-bold text-primary">{activeUser.name.split(" ").map((part) => part[0]).join("").slice(0, 2)}</span><span className="hidden max-w-32 xl:block"><span className="block truncate text-xs font-semibold">{activeUser.name}</span><span className="mt-0.5 block truncate text-[10px] capitalize text-muted-foreground">{activeUser.role}</span></span><ChevronDown className="hidden size-3.5 text-muted-foreground sm:block" /></button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-56"><DropdownMenuItem onClick={doLogout} className="text-destructive"><LogOut />Log out</DropdownMenuItem></DropdownMenuContent></DropdownMenu></header>
+      <header className="sticky top-0 z-30 flex h-[4.5rem] items-center gap-3 border-b bg-background/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open dashboard menu">
+          <Menu />
+        </Button>
+        <div className="hidden min-w-0 md:block">
+          <p className="truncate text-sm font-bold">{pageTitle ?? activeItem?.label ?? "Dashboard"}</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">Tarjamha / {activeUser.role}</p>
+        </div>
+        <form onSubmit={search} className="relative ml-auto hidden w-full max-w-sm sm:block">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search translators…" className="h-9 rounded-lg border-0 bg-secondary pl-9 text-xs shadow-none" aria-label="Search translators from dashboard" />
+          </form>{CHAT_ENABLED && 
+            <Button asChild variant="ghost" size="icon" className="relative ml-auto sm:ml-0" aria-label={`Messages, ${unread} unread`}>
+              <Link to="/dashboard/$section" params={{ section: "messages" }}>
+                <Bell />
+                <span className="sr-only">Messages</span>
+                {unread > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive ring-2 ring-background" />}
+              </Link>
+            </Button>}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="flex items-center gap-2 rounded-lg p-1.5 text-left hover:bg-secondary"><span className="flex size-8 items-center justify-center rounded-lg bg-primary-soft text-xs font-bold text-primary">{activeUser.name.split(" ").map((part) => part[0]).join("").slice(0, 2)}</span><span className="hidden max-w-32 xl:block"><span className="block truncate text-xs font-semibold">{activeUser.name}</span><span className="mt-0.5 block truncate text-[10px] capitalize text-muted-foreground">{activeUser.role}</span></span><ChevronDown className="hidden size-3.5 text-muted-foreground sm:block" /></button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem onClick={doLogout} className="text-destructive">
+                <LogOut />
+                Log out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </header>
       <main className="mx-auto w-full max-w-[96rem] p-4 sm:p-6 lg:p-8"><Outlet /></main>
     </div>
   </div>;

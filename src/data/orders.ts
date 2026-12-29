@@ -1,5 +1,6 @@
 import type { MockDocument, Order, TimelineEvent } from "@/types";
 import { sampleTranslationSourceDocument } from "@/data/documents";
+import { normalizeDomain } from "@/data/constants";
 
 const doc = (name: string, size = "1.2 MB"): MockDocument => ({ name, size, type: "application/pdf" });
 const event = (id: string, label: string, detail: string, date: string): TimelineEvent => ({ id, label, detail, date });
@@ -44,6 +45,7 @@ const seededOrders: Order[] = [
 
 export const initialOrders = seededOrders.map((order) => ({
   ...order,
+  domain: normalizeDomain(order.domain),
   documents: order.documents.map((document) => sampleTranslationSourceDocument.url
     ? { ...document, url: sampleTranslationSourceDocument.url }
     : document),

@@ -1,4 +1,5 @@
 import type { Review, Translator } from "@/types";
+import { normalizeDomain } from "@/data/constants";
 
 const review = (id: string, author: string, text: string, rating = 5): Review => ({
   id,
@@ -49,6 +50,7 @@ const seededTranslators: Translator[] = [
 
 export const initialTranslators: Translator[] = seededTranslators.map((translator) => ({
   ...translator,
+  domains: translator.domains.map(normalizeDomain),
   rating: translator.rating,
   reviewCount: 0,
   reviews: [],

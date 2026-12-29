@@ -3,12 +3,13 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   ChevronDown,
   Eye,
   EyeOff,
+  FileText,
   Languages,
   ShieldCheck,
+  UploadCloud,
   UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -31,9 +32,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApp } from "@/context/AppContext";
-import { CHAT_ENABLED } from "@/lib/features";
-import type { Role } from "@/types";
+import { TRANSLATOR_TYPES, WILAYAS } from "@/data/constants";
+import { createVerificationDocument } from "@/lib/verification-documents";
+import type { MockDocument, Role, TranslatorType } from "@/types";
 
 const roleOptions = [
   {
@@ -55,10 +58,6 @@ const roleOptions = [
     email: "admin@tarjamha.dz",
   },
 ];
-const registrationRoleOptions = roleOptions.filter(
-  (option) => option.id !== "admin",
-);
-
 export function AuthPage({
   mode,
   initialRole = "client",
@@ -67,7 +66,7 @@ export function AuthPage({
   initialRole?: Role;
 }) {
   const navigate = useNavigate();
-  const { login } = useApp();
+  const { login, updateClient, updateTranslator } = useApp();
   const [role, setRole] = useState<Role>(
     mode === "register" && initialRole === "admin" ? "client" : initialRole,
   );
@@ -76,6 +75,15 @@ export function AuthPage({
     mode === "login"
       ? (roleOptions.find((item) => item.id === initialRole)?.email ?? "")
       : "",
+  );
+  const [phone, setPhone] = useState("");
+  const [wilaya, setWilaya] = useState("");
+  const [translatorType, setTranslatorType] =
+    useState<TranslatorType>("Freelance Translator");
+  const [accreditationNumber, setAccreditationNumber] = useState("");
+  const [court, setCourt] = useState("");
+  const [credentialDocument, setCredentialDocument] = useState<File | null>(
+    null,
   );
   const [password, setPassword] = useState(mode === "login" ? "demo1234" : "");
   const [showPassword, setShowPassword] = useState(false);
@@ -89,23 +97,77 @@ export function AuthPage({
       setEmail(roleOptions.find((item) => item.id === nextRole)?.email ?? "");
   };
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
     if (mode === "register" && name.trim().length < 2)
       return setError("Please enter your full name.");
+    if (mode === "register" && !phone.trim())
+      return setError("Please enter your phone number.");
+    if (mode === "register" && !wilaya)
+      return setError("Please select your wilaya.");
+    if (
+      mode === "register" &&
+      role === "translator" &&
+      translatorType === "Official Certified Translator" &&
+      (!accreditationNumber.trim() || !court.trim() || !credentialDocument)
+    )
+      return setError(
+        "Sworn translators must provide their accreditation number, court or judicial council, and accreditation document.",
+      );
     if (!email.includes("@"))
       return setError("Please enter a valid email address.");
     if (password.length < 6)
       return setError("Password must contain at least 6 characters.");
     if (mode === "register" && !terms)
-      return setError("Please accept the prototype terms to continue.");
+      return setError("Please accept the terms and data protection policy.");
     setLoading(true);
+    let accreditationDocuments: MockDocument[] = [];
+    if (
+      mode === "register" &&
+      role === "translator" &&
+      translatorType === "Official Certified Translator" &&
+      credentialDocument
+    ) {
+      try {
+        accreditationDocuments = [
+          await createVerificationDocument(credentialDocument),
+        ];
+      } catch (uploadError) {
+        setLoading(false);
+        setError(
+          uploadError instanceof Error
+            ? uploadError.message
+            : "Could not read the accreditation document.",
+        );
+        return;
+      }
+    }
     const user = login(
       role,
       mode === "register" ? name.trim() : undefined,
       email,
     );
+    if (mode === "register" && user.role === "client") {
+      updateClient(user.id, { name: name.trim(), email, phone: phone.trim(), wilaya });
+    } else if (mode === "register" && user.role === "translator") {
+      const [firstName = "", ...lastName] = name.trim().split(/\s+/);
+      updateTranslator(user.id, {
+        firstName,
+        lastName: lastName.join(" "),
+        email,
+        phone: phone.trim(),
+        wilaya,
+        city: "",
+        type: translatorType,
+        accreditationNumber: translatorType === "Official Certified Translator" ? accreditationNumber.trim() : "",
+        court: translatorType === "Official Certified Translator" ? court.trim() : "",
+        ...(accreditationDocuments.length
+          ? { certificates: accreditationDocuments }
+          : {}),
+      });
+    }
+    setLoading(false);
     toast.success(
       `Welcome${mode === "register" ? `, ${user.name.split(" ")[0]}` : " back"}!`,
       { description: `You are using the ${role} demo experience.` },
@@ -167,36 +229,30 @@ export function AuthPage({
           <form onSubmit={submit} className="mt-8">
             <div className="mt-5 space-y-4">
               {mode === "register" && (
-                <div>
-                  <Label htmlFor="role" className="field-label">
-                    I want to join as
-                  </Label>
-                  <Select
-                    value={role}
-                    onValueChange={(value) => {
-                      const nextRole = registrationRoleOptions.find(
-                        (option) => option.id === value,
-                      );
-                      if (nextRole) selectRole(nextRole.id);
-                    }}
-                  >
-                    <SelectTrigger id="role" className="h-11 rounded-lg">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {registrationRoleOptions.map((option) => (
-                        <SelectItem key={option.id} value={option.id}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <Tabs
+                  value={role === "translator" ? "translator" : "client"}
+                  onValueChange={(value) => {
+                    setRole(value === "translator" ? "translator" : "client");
+                    setTerms(false);
+                    setError("");
+                  }}
+                >
+                  <TabsList className="grid h-11 w-full grid-cols-2 rounded-lg">
+                    <TabsTrigger value="client" className="rounded-md">
+                      <UserRound />
+                      Client
+                    </TabsTrigger>
+                    <TabsTrigger value="translator" className="rounded-md">
+                      <Languages />
+                      Translator
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
               )}
               {mode === "register" && (
                 <div>
                   <Label htmlFor="name" className="field-label">
-                    Full name
+                    {role === "translator" ? "Full legal name" : "Full name"}
                   </Label>
                   <Input
                     id="name"
@@ -205,6 +261,7 @@ export function AuthPage({
                     placeholder="e.g. Amine Benali"
                     className="h-11 rounded-lg"
                     autoComplete="name"
+                    required
                   />
                 </div>
               )}
@@ -220,8 +277,51 @@ export function AuthPage({
                   placeholder="you@company.com"
                   className="h-11 rounded-lg"
                   autoComplete="email"
+                  required
                 />
               </div>
+              {mode === "register" && (
+                <>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <Label htmlFor="phone" className="field-label">
+                        Phone number
+                      </Label>
+                      <Input
+                        id="phone"
+                        type="tel"
+                        value={phone}
+                        onChange={(event) => setPhone(event.target.value)}
+                        placeholder="+213 555 00 00 00"
+                        className="h-11 rounded-lg"
+                        autoComplete="tel"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="wilaya" className="field-label">
+                        Wilaya
+                      </Label>
+                      <Select value={wilaya} onValueChange={setWilaya}>
+                        <SelectTrigger
+                          id="wilaya"
+                          className="h-11 rounded-lg"
+                          aria-label="Wilaya"
+                        >
+                          <SelectValue placeholder="Select your wilaya" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {WILAYAS.map((item) => (
+                            <SelectItem key={item} value={item}>
+                              {item}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </>
+              )}
               <div>
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password" className="field-label">
@@ -241,6 +341,7 @@ export function AuthPage({
                     onChange={(event) => setPassword(event.target.value)}
                     placeholder="At least 6 characters"
                     className="h-11 rounded-lg pr-10"
+                    required
                     autoComplete={
                       mode === "login" ? "current-password" : "new-password"
                     }
@@ -261,6 +362,116 @@ export function AuthPage({
                   </button>
                 </div>
               </div>
+              {mode === "register" && role === "translator" && (
+                <>
+                  <div>
+                    <Label htmlFor="translator-type" className="field-label">
+                      Translator type
+                    </Label>
+                    <Select
+                      value={translatorType}
+                      onValueChange={(value) => {
+                        const selectedType = TRANSLATOR_TYPES.find(
+                          (item) => item === value,
+                        );
+                        if (selectedType) setTranslatorType(selectedType);
+                      }}
+                    >
+                      <SelectTrigger
+                        id="translator-type"
+                        className="h-11 rounded-lg"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TRANSLATOR_TYPES.map((item) => (
+                          <SelectItem key={item} value={item}>
+                            {item === "Official Certified Translator"
+                              ? "Sworn translator"
+                              : "Freelance translator"}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {translatorType === "Official Certified Translator" && (
+                    <div className="space-y-4 rounded-xl border bg-secondary/30 p-4">
+                      <p className="text-sm font-semibold">
+                        Sworn translator credentials
+                      </p>
+                      <div>
+                        <Label
+                          htmlFor="accreditation-number"
+                          className="field-label"
+                        >
+                          Accreditation number
+                        </Label>
+                        <Input
+                          id="accreditation-number"
+                          value={accreditationNumber}
+                          onChange={(event) =>
+                            setAccreditationNumber(event.target.value)
+                          }
+                          className="h-11 rounded-lg"
+                          autoComplete="off"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="court" className="field-label">
+                          Court or judicial council
+                        </Label>
+                        <Input
+                          id="court"
+                          value={court}
+                          onChange={(event) => setCourt(event.target.value)}
+                          placeholder="Enter the court or judicial council"
+                          className="h-11 rounded-lg"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <Label
+                          htmlFor="credential-document"
+                          className="field-label"
+                        >
+                          Accreditation document (PDF)
+                        </Label>
+                        <label
+                          htmlFor="credential-document"
+                          className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm transition hover:border-primary"
+                        >
+                          {credentialDocument ? (
+                            <>
+                              <FileText className="size-4 shrink-0 text-primary" />
+                              <span className="truncate">
+                                {credentialDocument.name}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <UploadCloud className="size-4 text-primary" />
+                              <span>Select accreditation document</span>
+                            </>
+                          )}
+                        </label>
+                        <input
+                          id="credential-document"
+                          type="file"
+                          accept=".pdf,application/pdf"
+                          className="sr-only"
+                          required
+                          onChange={(event) =>
+                            setCredentialDocument(
+                              event.target.files?.[0] ?? null,
+                            )
+                          }
+                        />
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
             {mode === "register" && (
               <label className="mt-5 flex cursor-pointer items-start gap-3 text-xs leading-5 text-muted-foreground">
@@ -269,8 +480,9 @@ export function AuthPage({
                   onCheckedChange={(checked) => setTerms(checked === true)}
                   className="mt-0.5"
                 />
-                I understand this is a frontend prototype and agree to the
-                simulated terms of service and privacy policy.
+                {role === "translator"
+                  ? "I agree to the Terms of Use, including the prohibition on contacting clients directly, and the Personal Data Protection Policy."
+                  : "I agree to the Terms of Use and the Personal Data Protection Policy."}
               </label>
             )}
             {error && (

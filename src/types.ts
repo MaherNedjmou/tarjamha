@@ -1,6 +1,14 @@
 export type Role = "client" | "translator" | "admin";
 export type VerificationStatus = "Not Submitted" | "Pending Review" | "Verified" | "Rejected";
 export type TranslatorType = "Freelance Translator" | "Official Certified Translator";
+export type TranslatorService =
+  | "Translation"
+  | "Proofreading"
+  | "Machine translation post-editing"
+  | "Simultaneous interpreting"
+  | "Consecutive interpreting";
+export type TranslatorPlan = "Free" | "Premium";
+export type PayoutAccountType = "CCP" | "Bank";
 export type OrderStatus =
   | "Pending"
   | "Accepted"
@@ -73,6 +81,14 @@ export interface Translator {
   customQuote: boolean;
   availability: string;
   certificates: MockDocument[];
+  accreditationNumber?: string;
+  court?: string;
+  qualifications?: MockDocument[];
+  workSamples?: MockDocument[];
+  services?: TranslatorService[];
+  plan?: TranslatorPlan;
+  payoutAccountType?: PayoutAccountType;
+  payoutAccountNumber?: string;
   reviews: Review[];
 }
 

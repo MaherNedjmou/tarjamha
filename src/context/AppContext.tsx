@@ -4,6 +4,7 @@ import { initialConversations } from "@/data/conversations";
 import { initialOrders } from "@/data/orders";
 import { initialTransactions, initialPayouts } from "@/data/transactions";
 import { initialTranslators } from "@/data/translators";
+import { normalizeDomain } from "@/data/constants";
 import { canRequestRevision, getPaymentDue, validateOrderUpdate } from "@/lib/order-utils";
 import type {
   AppState,
@@ -98,7 +99,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               : savedOrder.paymentStatus ?? (status === "Awaiting Payment" ? "Pending" : "Not Required");
             const paidAmount = savedOrder.paidAmount ?? (paymentStatus === "Paid" ? savedOrder.price : paymentStatus === "Partially Paid" ? Math.ceil(savedOrder.price / 2) : 0);
             const { progress: _legacyProgress, ...savedOrderWithoutProgress } = savedOrder as Order & { progress?: number };
-            const normalizedOrder = { ...savedOrderWithoutProgress, status, paymentStatus, paidAmount };
+            const normalizedOrder = { ...savedOrderWithoutProgress, domain: normalizeDomain(savedOrder.domain), status, paymentStatus, paidAmount };
             if (!seededOrder) return normalizedOrder;
             return {
               ...normalizedOrder,
@@ -125,6 +126,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             const mockRating = initialTranslators.find((item) => item.id === translator.id)?.rating ?? 0;
             return {
               ...translator,
+              domains: (translator.domains ?? []).map(normalizeDomain),
               reviews,
               reviewCount: reviews.length,
               rating: reviews.length

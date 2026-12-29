@@ -81,8 +81,12 @@ export function LandingPage() {
           <h2 className="mt-5 font-display text-3xl font-extrabold sm:text-4xl">Ready to make every word count?</h2>
           <p className="mt-4 text-sm leading-6 text-primary-foreground/80 sm:text-base">Find the right professional, share your documents and get your project moving today.</p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <Button asChild size="lg" variant="secondary" className="h-12 rounded-xl bg-background text-primary hover:bg-background/90"><Link to="/find-translators">Find a Translator<ArrowRight /></Link></Button><Button asChild size="lg" variant="outline" className="h-12 rounded-xl border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
-            <Link to="/register">Create free account</Link></Button></div></div></div>
+            <Button asChild size="lg" variant="outline" className="h-12 rounded-xl border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
+              <Link to="/register">Create free account</Link>
+            </Button>
+          </div>
+          </div>
+        </div>
       </section>
     </PublicLayout>
   );

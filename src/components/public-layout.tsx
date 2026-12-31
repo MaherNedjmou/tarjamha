@@ -9,6 +9,7 @@ const links = [
   { label: "Home", to: "/" },
   { label: "Become a Translator", to: "/become-translator" },
   { label: "About Us", to: "/about" },
+  { label: "Contact Us", to: "/contact" },
 ] as const;
 
 export function PublicLayout({ children }: { children: ReactNode }) {
@@ -51,7 +52,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       <footer className="border-t bg-secondary/35">
         <div className="page-container flex flex-col gap-10 py-10 sm:flex-row sm:justify-between">
           <div><Logo /><p className="mt-4 max-w-xs text-sm leading-6 text-muted-foreground">Professional translation, built on trust. Connect with verified language experts across Algeria and beyond.</p></div>
-          <div><h3 className="text-sm font-bold">Get started</h3><p className="mt-4 text-sm leading-6 text-muted-foreground">Ready for a translation you can rely on?</p><Button asChild variant="outline" className="mt-4 rounded-lg"><Link to="/register">Create free account<ArrowRight /></Link></Button></div>
+          <div><h3 className="text-sm font-bold">Get started</h3><p className="mt-4 text-sm leading-6 text-muted-foreground">Ready for a translation you can rely on?</p><Button asChild variant="outline" className="mt-4 rounded-lg"><Link to="/register">Create free account<ArrowRight /></Link></Button><Link to="/contact" className="mt-4 block text-sm font-medium text-primary hover:underline">Contact us for custom translation</Link></div>
         </div>
         <div className="border-t"><div className="page-container flex flex-col gap-2 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"><p>© 2026 Tarjamha. All rights reserved.</p><p>Frontend prototype · Simulated services and payments</p></div></div>
       </footer>

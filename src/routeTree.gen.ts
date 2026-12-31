@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as BecomeTranslatorRouteImport } from './routes/become-translator'
+import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as FindTranslatorsRouteImport } from './routes/find-translators'
 import { Route as LoginRouteImport } from './routes/login'
@@ -38,6 +39,11 @@ const AboutRoute = AboutRouteImport.update({
 const BecomeTranslatorRoute = BecomeTranslatorRouteImport.update({
   id: '/become-translator',
   path: '/become-translator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/become-translator': typeof BecomeTranslatorRoute
+  '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/find-translators': typeof FindTranslatorsRoute
   '/login': typeof LoginRoute
@@ -124,6 +131,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/become-translator': typeof BecomeTranslatorRoute
+  '/contact': typeof ContactRoute
   '/find-translators': typeof FindTranslatorsRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/become-translator': typeof BecomeTranslatorRoute
+  '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/find-translators': typeof FindTranslatorsRoute
   '/login': typeof LoginRoute
@@ -160,6 +169,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/become-translator'
+    | '/contact'
     | '/dashboard'
     | '/find-translators'
     | '/login'
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/become-translator'
+    | '/contact'
     | '/find-translators'
     | '/login'
     | '/register'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/become-translator'
+    | '/contact'
     | '/dashboard'
     | '/find-translators'
     | '/login'
@@ -211,6 +223,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   BecomeTranslatorRoute: typeof BecomeTranslatorRoute
+  ContactRoute: typeof ContactRoute
   DashboardRoute: typeof DashboardRouteWithChildren
   FindTranslatorsRoute: typeof FindTranslatorsRoute
   LoginRoute: typeof LoginRoute
@@ -242,6 +255,13 @@ declare module '@tanstack/react-router' {
       path: '/become-translator'
       fullPath: '/become-translator'
       preLoaderRoute: typeof BecomeTranslatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -355,6 +375,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   BecomeTranslatorRoute: BecomeTranslatorRoute,
+  ContactRoute: ContactRoute,
   DashboardRoute: DashboardRouteWithChildren,
   FindTranslatorsRoute: FindTranslatorsRoute,
   LoginRoute: LoginRoute,

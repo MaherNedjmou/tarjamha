@@ -249,6 +249,18 @@ export function AuthPage({
                   </TabsList>
                 </Tabs>
               )}
+              {mode === "register" && role === "translator" && (
+                <p className="text-xs text-muted-foreground">
+                  Not sure which type to choose?{" "}
+                  <Link
+                    to="/become-translator"
+                    className="font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    See the difference between a freelancer and a sworn
+                    translator.
+                  </Link>
+                </p>
+              )}
               {mode === "register" && (
                 <div>
                   <Label htmlFor="name" className="field-label">
